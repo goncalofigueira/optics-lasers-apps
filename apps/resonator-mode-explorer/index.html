@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Resonator mode explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=STIX+Two+Text:ital,wght@0,400;1,400&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #F5F7FA; --panel: #FFFFFF; --ink: #14213D; --dim: #556070; --line: #D7DDE5;
+  --teal: #0F6E68; --teal-fill: rgba(15,110,104,0.14); --amber: #A65F00; --mirror: #3D4A5C; --glass: #B8CDE0;
+  --stable: rgba(15,110,104,0.16); --warn: #B3261E; --focus: #1D5FD0;
+  box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0E1726; --panel: #152033; --ink: #E6EDF5; --dim: #A3AFBF; --line: #2A3850;
+    --teal: #4FD1C5; --teal-fill: rgba(79,209,197,0.16); --amber: #F2B544; --mirror: #C9D3DF; --glass: #3B5875;
+    --stable: rgba(79,209,197,0.18); --warn: #FF8A80; --focus: #8AB4FF;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0E1726; --panel: #152033; --ink: #E6EDF5; --dim: #A3AFBF; --line: #2A3850;
+  --teal: #4FD1C5; --teal-fill: rgba(79,209,197,0.16); --amber: #F2B544; --mirror: #C9D3DF; --glass: #3B5875;
+  --stable: rgba(79,209,197,0.18); --warn: #FF8A80; --focus: #8AB4FF;
+}
+*, *::before, *::after { box-sizing: inherit; }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.45; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+header h1 { margin: 0; font-size: clamp(1.6rem, 3.2vw, 2.3rem); line-height: 1.15; letter-spacing: -0.01em; }
+header p { margin: 0.4rem 0 0; color: var(--dim); max-width: 70ch; }
+.math { font-family: "STIX Two Text", Georgia, "Times New Roman", serif; font-size: 1.08em; }
+.math i { font-style: italic; }
+.stage { margin-top: 1.25rem; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 0.75rem; }
+.stage svg { display: block; width: 100%; height: auto; }
+.status { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; align-items: baseline; padding: 0.4rem 0.5rem 0.2rem; }
+.status strong { font-size: 1.05rem; }
+.status .ok { color: var(--teal); } .status .bad { color: var(--warn); } .status .edge { color: var(--amber); }
+.grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.25rem; margin-top: 1.25rem; }
+@media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 1.1rem 1.2rem; }
+.card h2 { margin: 0 0 0.8rem; font-size: 1.05rem; }
+.ctrl { margin-bottom: 1.1rem; }
+.ctrl .row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+.ctrl label { font-weight: 600; }
+.ctrl output { font-variant-numeric: tabular-nums; color: var(--dim); }
+input[type=range] { width: 100%; margin: 0.45rem 0 0.15rem; accent-color: var(--teal); height: 28px; }
+.ticks { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--dim); }
+.inline { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; margin-top: 0.3rem; }
+button, select, input[type=number] { font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 0.45rem 0.8rem; min-height: 44px; }
+button { cursor: pointer; }
+button:hover { border-color: var(--teal); }
+button[aria-pressed="true"] { border-color: var(--teal); background: var(--teal-fill); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+input[type=number] { width: 7.5rem; }
+.presets { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.note { font-size: 0.85rem; color: var(--dim); margin: 0.7rem 0 0; }
+dl.read { display: grid; grid-template-columns: auto 1fr; gap: 0.35rem 1rem; margin: 0.9rem 0 0; font-variant-numeric: tabular-nums; }
+dl.read dt { color: var(--dim); }
+dl.read dd { margin: 0; font-weight: 500; }
+.diag svg { display: block; width: 100%; max-width: 420px; height: auto; margin: 0 auto; }
+.help { margin-top: 1.25rem; display: grid; gap: 0.75rem; }
+.help details { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 0.2rem 1.1rem; }
+.help summary { cursor: pointer; font-weight: 700; padding: 0.7rem 0; min-height: 44px; display: flex; align-items: center; }
+.help details[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 0.6rem; }
+.help ul, .help ol { margin: 0 0 0.9rem; padding-left: 1.3rem; }
+.help li { margin: 0.35rem 0; }
+.help details details { border-radius: 10px; padding: 0 0.8rem; margin: 0.35rem 0 0.6rem; background: color-mix(in srgb, var(--dim) 5%, var(--panel)); }
+.help details details summary { font-weight: 600; min-height: 40px; padding: 0.4rem 0; font-size: 0.95rem; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Resonator mode explorer</h1>
+    <p>Change the mirrors and their separation, and watch the Gaussian mode re-fit itself: its wavefronts always match the mirror surfaces. Sign convention as in Saleh &amp; Teich: a concave mirror has <span class="math"><i>R</i></span> &lt; 0, a convex mirror <span class="math"><i>R</i></span> &gt; 0.</p>
+  </header>
+
+  <div class="help">
+    <details>
+      <summary>How to use this explorer</summary>
+      <ul>
+        <li><b>Mirror separation <span class="math"><i>d</i></span>:</b> the length of the resonator.</li>
+        <li><b>Left and right mirror, curvature 1/<span class="math"><i>R</i></span>:</b> slide left for concave, to the middle for flat, right for convex. “Make flat” sets exactly <span class="math"><i>R</i></span> = ∞. Sign convention as in Saleh &amp; Teich: concave <span class="math"><i>R</i></span> &lt; 0, so <span class="math"><i>g</i> = 1 + <i>d</i>/<i>R</i></span>.</li>
+        <li><b>Wavelength:</b> in nanometres; it sets the beam size but not the shape of the mode.</li>
+        <li><b>Named configurations:</b> set the radii for the classic resonators, keeping the current <span class="math"><i>d</i></span>.</li>
+        <li><b>The resonator picture:</b> the Gaussian mode that fits both mirrors, with its beam edge <span class="math"><i>W</i>(<i>z</i>)</span>, wavefronts and waist. The beam width is greatly enlarged; wavefronts and mirrors share one curvature scale, so you can see them match.</li>
+        <li><b>Stability diagram:</b> the dot is your resonator in the <span class="math"><i>g</i>₁<i>g</i>₂</span> plane; the shaded region, <span class="math">0 ≤ <i>g</i>₁<i>g</i>₂ ≤ 1</span>, is stable.</li>
+        <li><b>Readouts:</b> <span class="math"><i>g</i>₁</span>, <span class="math"><i>g</i>₂</span>, their product, the Rayleigh range, the waist size and position, and the spot sizes on both mirrors. Outside the stable region there is no Gaussian mode, and the picture says so.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>Worksheet</summary>
+      <ol>
+        <li><b>Stable or not.</b> With two concave mirrors of the same radius, increase <span class="math"><i>d</i></span> slowly. At what separation does the mode disappear? Explain it with <span class="math"><i>g</i>₁<i>g</i>₂</span>.
+          <details><summary>Hint</summary><p>For equal mirrors, <span class="math"><i>g</i> = 1 − <i>d</i>/|<i>R</i>|</span>, and the resonator is stable while <span class="math">0 ≤ <i>d</i> ≤ 2|<i>R</i>|</span>.</p></details></li>
+        <li><b>Smallest spots.</b> Keep <span class="math"><i>d</i></span> fixed and change the radius of both mirrors together. Which configuration gives the smallest spots on the mirrors?
+          <details><summary>Hint</summary><p>The symmetric confocal resonator, <span class="math">|<i>R</i>| = <i>d</i></span>, with <span class="math"><i>z</i>₀ = <i>d</i>/2</span>.</p></details></li>
+        <li><b>Near the edges.</b> Move towards the concentric and the planar configurations. What happens to the waist and to the mirror spots? Why are these resonators hard to align in practice?</li>
+        <li><b>Wavefronts fit the mirrors.</b> For any stable resonator, check with <span class="math"><i>R</i>(<i>z</i>) = <i>z</i> + <i>z</i>₀²/<i>z</i></span> that the wavefront radius at each mirror equals the mirror radius.</li>
+        <li><b>Plane–concave.</b> Choose the plane–concave preset. Where is the waist? Show that <span class="math"><i>z</i>₀ = √(<i>d</i>(|<i>R</i>| − <i>d</i>))</span>.
+          <details><summary>Hint</summary><p>The flat mirror must coincide with a flat wavefront: the waist.</p></details></li>
+        <li><b>Convex and concave.</b> With a convex mirror of radius <span class="math"><i>R</i>₁</span> and a concave one of radius <span class="math">|<i>R</i>₂|</span>, find the range of <span class="math"><i>d</i></span> that is stable. Compare with <span class="math">|<i>R</i>₂| − <i>R</i>₁ ≤ <i>d</i> ≤ |<i>R</i>₂|</span>. Where is the waist?
+          <details><summary>Hint</summary><p>The waist lies outside the resonator, behind the convex mirror.</p></details></li>
+        <li><b>Two convex mirrors.</b> Can you find any separation for which two convex mirrors are stable? Why not?</li>
+        <li><b>Wavelength.</b> Double the wavelength. How do <span class="math"><i>z</i>₀</span>, <span class="math"><i>W</i>₀</span> and the mirror spots change?
+          <details><summary>Hint</summary><p>The Rayleigh range is fixed by the mirrors alone; all beam sizes scale as <span class="math">√<i>λ</i></span>.</p></details></li>
+      </ol>
+    </details>
+  </div>
+
+  <section class="stage" aria-label="Resonator and its mode">
+    <svg id="cav" viewBox="0 0 1200 380" role="img" aria-labelledby="cavDesc">
+      <desc id="cavDesc">Side view of the two-mirror resonator with the beam radius and wavefronts of its Gaussian mode.</desc>
+      <path id="axis" d="M40 190H1160" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="10 8"/>
+      <path id="beamFill" fill="var(--teal-fill)"/>
+      <g id="fronts" fill="none" stroke="var(--teal)" stroke-width="2" stroke-opacity="0.55"></g>
+      <path id="beamEdge" fill="none" stroke="var(--teal)" stroke-width="3"/>
+      <path id="waistLine" fill="none" stroke="var(--amber)" stroke-width="2" stroke-dasharray="5 6"/>
+      <g id="mirrors"></g>
+      <g id="labels" font-family="Inter, system-ui, sans-serif" font-size="18" fill="var(--dim)"></g>
+    </svg>
+    <div class="status" aria-live="polite"><strong id="state">Stable</strong><span id="stateNote"></span></div>
+  </section>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="ctrlTitle">
+      <h2 id="ctrlTitle">Mirrors and spacing</h2>
+      <div class="ctrl">
+        <div class="row"><label for="d">Mirror separation <span class="math"><i>d</i></span></label><output id="dOut" for="d"></output></div>
+        <input id="d" type="range" min="0.05" max="1.5" step="0.005" value="0.5">
+        <div class="ticks"><span>5 cm</span><span>1.5 m</span></div>
+      </div>
+      <div class="ctrl">
+        <div class="row"><label for="c1">Left mirror, curvature 1/<span class="math"><i>R</i></span>₁</label><output id="r1Out" for="c1"></output></div>
+        <input id="c1" type="range" min="-10" max="4" step="0.02" value="-1.333">
+        <div class="ticks"><span>strongly concave</span><span>flat</span><span>convex</span></div>
+        <div class="inline"><button type="button" data-flat="c1">Make flat</button></div>
+      </div>
+      <div class="ctrl">
+        <div class="row"><label for="c2">Right mirror, curvature 1/<span class="math"><i>R</i></span>₂</label><output id="r2Out" for="c2"></output></div>
+        <input id="c2" type="range" min="-10" max="4" step="0.02" value="-1.333">
+        <div class="ticks"><span>strongly concave</span><span>flat</span><span>convex</span></div>
+        <div class="inline"><button type="button" data-flat="c2">Make flat</button></div>
+      </div>
+      <div class="ctrl">
+        <div class="row"><label for="lam">Wavelength</label></div>
+        <div class="inline"><input id="lam" type="number" min="100" max="20000" step="1" value="633"> <span>nm</span></div>
+      </div>
+      <h2>Named configurations</h2>
+      <div class="presets" role="group" aria-label="Named configurations">
+        <button type="button" data-preset="sym">Symmetric</button>
+        <button type="button" data-preset="confocal">Confocal</button>
+        <button type="button" data-preset="concentric">Concentric</button>
+        <button type="button" data-preset="planar">Planar</button>
+        <button type="button" data-preset="hemi">Hemispherical</button>
+        <button type="button" data-preset="planeconcave">Plane–concave</button>
+        <button type="button" data-preset="convex">Convex–concave</button>
+        <button type="button" data-preset="unstable">Unstable</button>
+      </div>
+      <p class="note">Presets keep the current separation <span class="math"><i>d</i></span> and set the radii. The beam width is drawn greatly enlarged; wavefronts and mirrors share the same curvature scale.</p>
+    </section>
+
+    <section class="card diag" aria-labelledby="diagTitle">
+      <h2 id="diagTitle">Stability diagram</h2>
+      <svg id="gd" viewBox="0 0 420 420" role="img" aria-labelledby="gdDesc">
+        <desc id="gdDesc">The g1–g2 plane with the stable region shaded and a dot for the current resonator.</desc>
+      </svg>
+      <dl class="read">
+        <dt class="math"><i>g</i>₁, <i>g</i>₂</dt><dd id="gOut"></dd>
+        <dt class="math"><i>g</i>₁<i>g</i>₂</dt><dd id="ggOut"></dd>
+        <dt>Rayleigh range <span class="math"><i>z</i>₀</span></dt><dd id="z0Out"></dd>
+        <dt>Waist <span class="math"><i>W</i>₀</span></dt><dd id="w0Out"></dd>
+        <dt>Waist position</dt><dd id="zwOut"></dd>
+        <dt>Spot on left / right mirror</dt><dd id="wmOut"></dd>
+      </dl>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const ins = { d: $('d'), c1: $('c1'), c2: $('c2'), lam: $('lam') };
+  const NS = 'http://www.w3.org/2000/svg';
+  const fmtLen = (m) => { const a = Math.abs(m); if (a >= 1) return m.toFixed(2) + ' m'; if (a >= 0.01) return (m * 100).toFixed(1) + ' cm'; if (a >= 1e-3) return (m * 1000).toFixed(2) + ' mm'; return (m * 1e6).toFixed(0) + ' µm'; };
+  const rText = (c) => { if (Math.abs(c) < 0.01) return 'flat (R = ∞)'; const R = 1 / c; return (c < 0 ? 'concave, R = −' : 'convex, R = +') + fmtLen(Math.abs(R)); };
+
+  // Stability diagram, drawn once: g from -2 to 2.
+  const gd = $('gd'), G0 = 210, GS = 90;
+  const gx = (g) => G0 + GS * g, gy = (g) => G0 - GS * g;
+  (function drawDiagram() {
+    let reg = '';
+    for (const s of [1, -1]) {
+      let p = 'M' + G0 + ' ' + G0 + 'L' + gx(2 * s) + ' ' + G0 + 'L' + gx(2 * s) + ' ' + gy(0.5 * s);
+      for (let g = 2; g >= 0.5; g -= 0.02) p += 'L' + gx(s * g).toFixed(1) + ' ' + gy(s / g).toFixed(1);
+      reg += p + 'L' + G0 + ' ' + gy(2 * s) + 'Z';
+    }
+    gd.innerHTML += '<path d="' + reg + '" fill="var(--stable)"/>' +
+      '<path d="M20 ' + G0 + 'H400M' + G0 + ' 400V20" stroke="var(--dim)" stroke-width="1.5" fill="none"/>' +
+      '<path d="M' + gx(1) + ' ' + (G0 - 6) + 'v12M' + gx(-1) + ' ' + (G0 - 6) + 'v12M' + (G0 - 6) + ' ' + gy(1) + 'h12M' + (G0 - 6) + ' ' + gy(-1) + 'h12" stroke="var(--dim)" stroke-width="1.5"/>' +
+      '<g font-family="STIX Two Text, Georgia, serif" font-size="20" fill="var(--dim)"><text x="392" y="' + (G0 - 10) + '" text-anchor="end" font-style="italic">g₁</text><text x="' + (G0 + 10) + '" y="36" font-style="italic">g₂</text>' +
+      '<text x="' + gx(1) + '" y="' + (G0 + 26) + '" text-anchor="middle">1</text><text x="' + gx(-1) + '" y="' + (G0 + 26) + '" text-anchor="middle">−1</text></g>' +
+      '<g font-family="Inter, system-ui, sans-serif" font-size="13" fill="var(--dim)"><text x="' + (gx(0) + 8) + '" y="' + (gy(0) - 8) + '">confocal</text><text x="' + (gx(1) + 6) + '" y="' + (gy(1) - 8) + '">planar</text><text x="' + (gx(-1) - 6) + '" y="' + (gy(-1) + 20) + '" text-anchor="end">concentric</text>' +
+      '<text x="' + (gx(0.7) + 8) + '" y="' + (gy(0.7) + 34) + '" fill="var(--teal)">stable</text></g>' +
+      '<circle cx="' + gx(0) + '" cy="' + gy(0) + '" r="3.5" fill="var(--dim)"/><circle cx="' + gx(1) + '" cy="' + gy(1) + '" r="3.5" fill="var(--dim)"/><circle cx="' + gx(-1) + '" cy="' + gy(-1) + '" r="3.5" fill="var(--dim)"/>' +
+      '<circle id="gdot" r="9" fill="var(--amber)" stroke="var(--panel)" stroke-width="3"/>';
+  })();
+
+  const XL = 120, XR = 1080, CY = 190, MH = 150;
+  function mode(d, c1, c2) {
+    const g1 = 1 + d * c1, g2 = 1 + d * c2, gg = g1 * g2, den = g1 + g2 - 2 * gg, tol = 1e-3;
+    const res = { g1, g2, gg };
+    if (gg < -tol || gg > 1 + tol) { res.state = 'unstable'; return res; }
+    const nearConfocal = Math.abs(g1) < 0.05 && Math.abs(g2) < 0.05;
+    if (nearConfocal && Math.abs(den) < 1e-6) { res.state = 'stable'; res.z0 = d / 2; res.t1 = d / 2; return res; }
+    if ((Math.abs(gg) <= tol && !nearConfocal) || Math.abs(gg - 1) <= tol || Math.abs(den) < 1e-6) { res.state = 'edge'; return res; }
+    const z0sq = d * d * gg * (1 - gg) / (den * den);
+    if (!(z0sq > 1e-10 * d * d)) { res.state = 'edge'; return res; }
+    res.state = 'stable'; res.z0 = Math.sqrt(z0sq); res.t1 = d * g2 * (1 - g1) / den; // waist distance from the left mirror
+    return res;
+  }
+
+  function render() {
+    const d = +ins.d.value, c1 = +ins.c1.value, c2 = +ins.c2.value, lam = Math.max(1e-7, (+ins.lam.value || 633) * 1e-9);
+    $('dOut').textContent = fmtLen(d);
+    $('r1Out').textContent = rText(c1); $('r2Out').textContent = rText(c2);
+    const m = mode(d, c1, c2);
+    const sx = (XR - XL) / d;
+    // Mirrors: sag in screen px for a transverse screen height y: y^2 c_screen/2 with c_screen = c / sx (curvature on the horizontal scale).
+    const mir = (x, c, side) => { let p = ''; for (let i = 0; i <= 30; i++) { const y = -MH + 2 * MH * i / 30, sag = -c / sx * y * y / 2; p += (i ? 'L' : 'M') + (x + (side < 0 ? sag : -sag)).toFixed(1) + ' ' + (CY + y).toFixed(1); } return p; };
+    const m1 = mir(XL, c1, -1), m2 = mir(XR, c2, 1);
+    $('mirrors').innerHTML = '<path d="' + m1 + '" fill="none" stroke="var(--glass)" stroke-width="14" transform="translate(-8 0)"/><path d="' + m1 + '" fill="none" stroke="var(--mirror)" stroke-width="6"/>' +
+      '<path d="' + m2 + '" fill="none" stroke="var(--glass)" stroke-width="14" transform="translate(8 0)"/><path d="' + m2 + '" fill="none" stroke="var(--mirror)" stroke-width="6"/>';
+    let labels = '<text x="' + XL + '" y="' + (CY + MH + 30) + '" text-anchor="middle">left</text><text x="' + XR + '" y="' + (CY + MH + 30) + '" text-anchor="middle">right</text>';
+    const dot = document.getElementById('gdot');
+    const clampG = (g) => Math.max(-2.2, Math.min(2.2, g));
+    dot.setAttribute('cx', gx(clampG(m.g1)).toFixed(1)); dot.setAttribute('cy', gy(clampG(m.g2)).toFixed(1));
+    dot.setAttribute('fill', m.state === 'unstable' ? 'var(--warn)' : 'var(--amber)');
+    $('gOut').textContent = m.g1.toFixed(3) + ',  ' + m.g2.toFixed(3);
+    $('ggOut').textContent = m.gg.toFixed(3);
+    const st = $('state'), note = $('stateNote');
+    if (m.state !== 'stable') {
+      $('beamFill').setAttribute('d', ''); $('beamEdge').setAttribute('d', ''); $('waistLine').setAttribute('d', ''); $('fronts').innerHTML = '';
+      ['z0Out', 'w0Out', 'zwOut', 'wmOut'].forEach((k) => { $(k).textContent = '—'; });
+      if (m.state === 'unstable') { st.textContent = 'Unstable'; st.className = 'bad'; note.textContent = 'g₁g₂ is outside 0…1: no Gaussian beam fits both mirrors, and rays walk out of the resonator.'; }
+      else { st.textContent = 'On the edge of stability'; st.className = 'edge'; note.textContent = 'g₁g₂ = 0 or 1: the mode degenerates (zero or infinite waist). Nudge a slider to see it reappear.'; }
+      $('labels').innerHTML = labels;
+      return;
+    }
+    st.textContent = 'Stable'; st.className = 'ok';
+    note.textContent = 'This Gaussian beam reflects back on itself at both mirrors.';
+    const z0 = m.z0, t1 = m.t1, W0 = Math.sqrt(lam * z0 / Math.PI);
+    const Wz = (z) => W0 * Math.sqrt(1 + Math.pow((z - t1) / z0, 2));
+    const W1 = Wz(0), W2 = Wz(d), Wmax = Math.max(W1, W2, W0);
+    const sy = (MH * 0.72) / Wmax;
+    let up = '', dn = '';
+    for (let i = 0; i <= 160; i++) { const z = d * i / 160, x = XL + z * sx, w = Wz(z) * sy; up += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + (CY - w).toFixed(1); dn = 'L' + x.toFixed(1) + ' ' + (CY + w).toFixed(1) + dn; }
+    $('beamFill').setAttribute('d', up + dn + 'Z');
+    let edge = '';
+    for (const s of [-1, 1]) { for (let i = 0; i <= 160; i++) { const z = d * i / 160; edge += (i ? 'L' : 'M') + (XL + z * sx).toFixed(1) + ' ' + (CY + s * Wz(z) * sy).toFixed(1); } }
+    $('beamEdge').setAttribute('d', edge);
+    // Wavefronts: at axial position z the radius is R(z) = (z - t1) + z0^2/(z - t1); drawn with the mirrors' curvature scale.
+    let fr = '';
+    for (let k = 1; k < 12; k++) {
+      const z = d * k / 12, u = z - t1, R = Math.abs(u) < 1e-9 ? Infinity : u + z0 * z0 / u, h = Wz(z) * sy, x = XL + z * sx;
+      let p = '';
+      for (let i = 0; i <= 20; i++) { const y = -h + 2 * h * i / 20, sag = isFinite(R) ? (y * y / 2) / (R * sx) : 0; p += (i ? 'L' : 'M') + (x - sag).toFixed(1) + ' ' + (CY + y).toFixed(1); }
+      fr += '<path d="' + p + '"/>';
+    }
+    $('fronts').innerHTML = fr;
+    const xw = XL + t1 * sx;
+    $('waistLine').setAttribute('d', (t1 >= -1e-9 && t1 <= d + 1e-9) ? 'M' + xw.toFixed(1) + ' ' + (CY - W0 * sy - 26).toFixed(1) + 'V' + (CY + W0 * sy + 26).toFixed(1) : '');
+    if (t1 >= -1e-9 && t1 <= d + 1e-9) labels += '<text x="' + xw.toFixed(1) + '" y="' + (CY - W0 * sy - 34).toFixed(1) + '" text-anchor="middle" fill="var(--amber)">waist</text>';
+    $('labels').innerHTML = labels;
+    $('z0Out').textContent = fmtLen(z0);
+    $('w0Out').textContent = fmtLen(W0);
+    $('zwOut').textContent = (t1 < -1e-9 || t1 > d + 1e-9) ? fmtLen(t1) + ' from the left mirror (outside the cavity)' : fmtLen(t1) + ' from the left mirror';
+    $('wmOut').textContent = fmtLen(W1) + '  /  ' + fmtLen(W2);
+  }
+
+  function setC(id, c) { const el = ins[id]; el.value = Math.max(+el.min, Math.min(+el.max, c)); }
+  document.querySelectorAll('[data-flat]').forEach((b) => b.addEventListener('click', () => { setC(b.dataset.flat, 0); render(); }));
+  document.querySelectorAll('[data-preset]').forEach((b) => b.addEventListener('click', () => {
+    const d = +ins.d.value, p = b.dataset.preset;
+    const set = { sym: [-1 / (1.5 * d), -1 / (1.5 * d)], confocal: [-1 / d, -1 / d], concentric: [-2 / d, -2 / d], planar: [0, 0], hemi: [0, -1 / d], planeconcave: [0, -1 / (2 * d)], convex: [1 / (2 * d), -1 / (1.2 * d)], unstable: [1 / (2 * d), 1 / (2 * d)] }[p];
+    if (Math.abs(set[0]) > 10 || Math.abs(set[1]) > 10) { ins.d.value = Math.max(+ins.d.value, 0.3); }
+    const dd = +ins.d.value, again = { sym: [-1 / (1.5 * dd), -1 / (1.5 * dd)], confocal: [-1 / dd, -1 / dd], concentric: [-2 / dd, -2 / dd], planar: [0, 0], hemi: [0, -1 / dd], planeconcave: [0, -1 / (2 * dd)], convex: [1 / (2 * dd), -1 / (1.2 * dd)], unstable: [1 / (2 * dd), 1 / (2 * dd)] }[p];
+    setC('c1', again[0]); setC('c2', again[1]);
+    // The slider step can round the value; snap exactly for the named cases.
+    ins.c1.value = again[0]; ins.c2.value = again[1];
+    render();
+  }));
+  ['d', 'c1', 'c2', 'lam'].forEach((k) => ins[k].addEventListener('input', render));
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laser oscillator: pump, gain and mirrors</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=STIX+Two+Text:ital,wght@0,400;1,400&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #F5F7FA; --panel: #FFFFFF; --ink: #14213D; --dim: #556070; --line: #D7DDE5; --grid: #EEF1F5; --inner: #F3F5F9;
+  --atom: #8D99AE; --mirror: #3D4A5C; --medium: #FFF4E6; --medium-edge: #E9B27A; --n1c: #2F7FD8; --n2c: #C77700; --nc: #B3261E;
+  --pint: #7B3FC4; --pout: #D63A3A; --decay: #8A6BC9; --focus: #1D5FD0; --ok: #0F6E68; --warn: #A65F00;
+  box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0E1726; --panel: #152033; --ink: #E6EDF5; --dim: #A3AFBF; --line: #2A3850; --grid: #1E2B42; --inner: #101B2C;
+    --atom: #5D6B82; --mirror: #C9D3DF; --medium: #2E2418; --medium-edge: #B98A4E; --n1c: #5FA8FF; --n2c: #F2B544; --nc: #FF7A70;
+    --pint: #B48CFF; --pout: #FF6B6B; --decay: #B48CFF; --focus: #8AB4FF; --ok: #4FD1C5; --warn: #F2B544;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0E1726; --panel: #152033; --ink: #E6EDF5; --dim: #A3AFBF; --line: #2A3850; --grid: #1E2B42; --inner: #101B2C;
+  --atom: #5D6B82; --mirror: #C9D3DF; --medium: #2E2418; --medium-edge: #B98A4E; --n1c: #5FA8FF; --n2c: #F2B544; --nc: #FF7A70;
+  --pint: #B48CFF; --pout: #FF6B6B; --decay: #B48CFF; --focus: #8AB4FF; --ok: #4FD1C5; --warn: #F2B544;
+}
+*, *::before, *::after { box-sizing: inherit; }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.45; }
+.wrap { max-width: 1320px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+header h1 { margin: 0; font-size: clamp(1.6rem, 3.2vw, 2.3rem); line-height: 1.15; letter-spacing: -0.01em; }
+header p { margin: 0.4rem 0 0; color: var(--dim); max-width: 76ch; }
+.m { font-family: "STIX Two Text", Georgia, "Times New Roman", serif; font-size: 1.1em; }
+.m i { font-style: italic; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 1rem 1.1rem; }
+.card h2 { margin: 0 0 0.6rem; font-size: 1.05rem; }
+canvas { display: block; width: 100%; height: auto; }
+.top { margin-top: 1.25rem; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.9fr); gap: 1.25rem; margin-top: 1.25rem; }
+@media (max-width: 1100px) { .grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+.plots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; margin-top: 1.25rem; }
+@media (max-width: 1100px) { .plots { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 720px) { .plots { grid-template-columns: 1fr; } }
+.ctrl { margin-bottom: 0.9rem; }
+.ctrl .row { display: flex; justify-content: space-between; align-items: baseline; gap: 0.8rem; flex-wrap: wrap; }
+.ctrl label, .ctrl .lab { font-weight: 600; }
+.ctrl output { font-variant-numeric: tabular-nums; color: var(--dim); }
+input[type=range] { width: 100%; margin: 0.35rem 0 0; height: 28px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; }
+button { font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 0.45rem 0.85rem; min-height: 44px; cursor: pointer; }
+button:hover { border-color: var(--focus); }
+button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.read { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.read div { border: 1px solid var(--line); border-radius: 12px; padding: 0.45rem 0.65rem; }
+.read span { color: var(--dim); font-size: 0.85rem; display: block; }
+.read b { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.read .big b { font-size: 1.35rem; }
+.status { margin: 0.8rem 0 0; padding: 0.65rem 0.8rem; border-radius: 12px; background: color-mix(in srgb, var(--dim) 10%, transparent); }
+.status.on { background: color-mix(in srgb, var(--ok) 14%, transparent); }
+.status.no { background: color-mix(in srgb, var(--pout) 12%, transparent); }
+.note { font-size: 0.85rem; color: var(--dim); margin: 0.5rem 0 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.88rem; color: var(--dim); margin-top: 0.4rem; }
+.legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.sw { width: 18px; height: 3px; display: inline-block; border-radius: 2px; }
+#levels { touch-action: none; }
+.gl { margin-top: 0.8rem; display: grid; grid-template-columns: auto 1fr auto; gap: 0.35rem 0.6rem; align-items: center; font-size: 0.9rem; }
+.gl .track { height: 14px; border-radius: 7px; background: var(--grid); overflow: hidden; }
+.gl .fill { height: 100%; border-radius: 7px; width: 0; transition: width 0.15s linear; }
+.gl output { font-variant-numeric: tabular-nums; color: var(--dim); min-width: 5.5em; text-align: right; }
+.help { margin-top: 1.25rem; display: grid; gap: 0.75rem; }
+.help details { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 0.2rem 1.1rem; }
+.help summary { cursor: pointer; font-weight: 700; padding: 0.7rem 0; min-height: 44px; display: flex; align-items: center; }
+.help details[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 0.6rem; }
+.help ul, .help ol { margin: 0 0 0.9rem; padding-left: 1.3rem; }
+.help li { margin: 0.35rem 0; }
+.help details details { border-radius: 10px; padding: 0 0.8rem; margin: 0.35rem 0 0.6rem; background: color-mix(in srgb, var(--dim) 5%, var(--panel)); }
+.help details details summary { font-weight: 600; min-height: 40px; padding: 0.4rem 0; font-size: 0.95rem; }
+.help .bar { margin: 0.2rem 0 0.8rem; }
+.meter-range { position: absolute; left: 84.4%; width: 14.6%; top: 80.5%; display: flex; background: var(--panel); }
+.meter-range button { flex: 1; min-height: 26px; padding: 0.15rem 0; font-size: clamp(9px, 0.85vw, 12px); line-height: 1; }
+#levels .handle { cursor: ns-resize; }
+#levels text { font-family: Inter, system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Laser oscillator: pump, gain and mirrors</h1>
+    <p>Pump the atoms, choose the output mirror, and watch light build up between the mirrors. Above threshold the gain clamps at the losses and every extra pump photon becomes laser light.</p>
+  </header>
+
+  <div class="help">
+    <details id="howto">
+      <summary>How to use this simulator</summary>
+      <ul>
+        <li><b>Energy levels (2, 3, 4):</b> the pumping scheme. With 2 levels the pump acts on the laser transition itself; with 3 the ground state is the lower laser level; with 4 the lower laser level sits above the ground state and empties quickly.</li>
+        <li><b>Pump rate <span class="m"><i>W</i><sub>p</sub></span>:</b> the probability per second that the pump lifts one ground-state atom. More pump rays appear in the picture as you raise it.</li>
+        <li><b>Level 2 lifetime <span class="m"><i>t</i><sub>sp</sub></span>:</b> how long atoms stay in the upper laser level before decaying spontaneously. A longer lifetime stores the pump energy better, but also gives a smaller cross section.</li>
+        <li><b>Output mirror reflectance <span class="m"><i>ℛ</i>₂</span>:</b> the fraction of light the right-hand mirror sends back. The rest is the laser output. The left mirror reflects everything.</li>
+        <li><b>Internal loss per pass:</b> light lost inside the cavity on each pass (scattering, absorption in the crystal). It is wasted, not output.</li>
+        <li><b>1–2 energy gap:</b> sets the laser wavelength and colour. Drag the handle on level 2 in the diagram, or use the slider.</li>
+        <li><b>Speed, Pause, Empty cavity, Reset atoms:</b> time runs in units of the lifetime. Empty cavity removes all photons so you can watch the laser start again; Reset atoms puts every atom back in the ground state.</li>
+        <li><b>Power meter:</b> reads the output power on a fixed scale; choose its full scale with the buttons at its bottom.</li>
+        <li><b>Gain versus loss bars:</b> the round-trip gain of the medium against the round-trip loss of the cavity. The laser runs when the gain reaches the loss.</li>
+        <li><b>Graphs:</b> populations over time (with the threshold inversion dashed), internal and output power over time, and the steady-state output against pump rate.</li>
+      </ul>
+      <p class="note" style="margin-bottom:0.9rem">Model: rate equations for one cavity mode with a small spontaneous-emission seed; uniform intensity along the cavity; instantaneous decay from the pump level; photon numbers drawn on a logarithmic scale.</p>
+    </details>
+    <details id="sheet">
+      <summary>Worksheet</summary>
+      <ol>
+        <li><b>Two levels.</b> Choose 2 levels and pump as hard as you can. What happens to <span class="m"><i>N</i>₂</span>, <span class="m"><i>N</i>₁</span> and <span class="m"><i>N</i></span>? Why does the laser never start?
+          <details><summary>Hint</summary><p>Look at the population graph and the gain bar. The pump lifts atoms and stimulates them back down at the same rate.</p></details></li>
+        <li><b>Threshold.</b> With 4 levels, lower the pump until the laser stops, then raise it slowly until it starts. Compare the pump rate with the threshold readout, and check <span class="m"><i>N</i><sub>t</sub> = loss/(2<i>σl</i>)</span> with the numbers shown.
+          <details><summary>Hint</summary><p>Just above threshold the output appears only after a delay, while the inversion builds up past the threshold line.</p></details></li>
+        <li><b>Gain clamping.</b> Above threshold, double the pump. What happens to <span class="m"><i>N</i></span> and to the gain bar? Where does the extra pump energy go?
+          <details><summary>Hint</summary><p>Compare the population graph with the power graph before and after the change.</p></details></li>
+        <li><b>Slope efficiency.</b> From the output-versus-pump graph, read the output at two pump rates above threshold and work out the slope. How does it change with the output mirror?</li>
+        <li><b>Switching on.</b> Press Empty cavity and watch the laser start. Describe the power trace. How does it change with the pump rate and with the lifetime?
+          <details><summary>Hint</summary><p>These are relaxation oscillations: photons and inversion trade energy back and forth before settling.</p></details></li>
+        <li><b>Best output mirror.</b> Keep the pump fixed and find the reflectance that gives the most output on the power meter. Then raise the internal loss: does the best reflectance go up or down? Why?
+          <details><summary>Hint</summary><p>A very good mirror lets out too little light; a poor one raises the threshold. With more internal loss, more output coupling is needed for the output to compete with the waste.</p></details></li>
+        <li><b>Three versus four levels.</b> At the same pump rate, compare 3 and 4 levels. Why does the three-level laser need so much more pumping?
+          <details><summary>Hint</summary><p>In a three-level laser, more than half of all atoms must leave the ground state before there is any inversion.</p></details></li>
+        <li><b>Colour.</b> Drag level 2 up to make the laser bluer. What happens to the threshold? Use <span class="m"><i>σ</i> ∝ <i>λ</i>²</span> to explain it.</li>
+      </ol>
+    </details>
+  </div>
+
+  <section class="card top" aria-labelledby="resTitle">
+    <h2 id="resTitle">The resonator</h2>
+    <div style="position:relative">
+      <canvas id="res" width="1240" height="320" role="img" aria-label="A gain medium of atoms between a fully reflecting mirror on the left and a partly transmitting output mirror on the right, pump light from above, laser photons bouncing inside and leaving through the output mirror into a power meter."></canvas>
+      <div class="seg meter-range" role="group" aria-label="Power meter full scale"><button type="button" data-rg="0.01" aria-pressed="false" aria-label="10 milliwatts">10m</button><button type="button" data-rg="0.1" aria-pressed="true" aria-label="100 milliwatts">100m</button><button type="button" data-rg="1" aria-pressed="false" aria-label="1 watt">1</button><button type="button" data-rg="10" aria-pressed="false" aria-label="10 watts">10</button><button type="button" data-rg="100" aria-pressed="false" aria-label="100 watts">100</button></div>
+    </div>
+    <div class="legend" aria-hidden="true">
+      <span><i class="sw" id="lgLaser" style="height:8px"></i>laser photons (colour of the 1–2 gap)</span>
+      <span><i class="sw" id="lgPump" style="height:8px"></i>pump light</span>
+      <span>glowing atoms: upper laser level · ringed: lower laser level · grey: ground</span>
+      <span>photon counts are on a logarithmic scale</span>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="ctrlTitle">
+      <h2 id="ctrlTitle">Controls</h2>
+      <div class="ctrl"><div class="row"><span class="lab">Energy levels</span>
+        <div class="seg" role="group" aria-label="Number of energy levels"><button type="button" data-lv="2" aria-pressed="false">2</button><button type="button" data-lv="3" aria-pressed="false">3</button><button type="button" data-lv="4" aria-pressed="true">4</button></div></div></div>
+      <div class="ctrl"><div class="row"><label for="Wp">Pump rate <span class="m"><i>W</i><sub>p</sub></span></label><output id="Wpo"></output></div><input id="Wp" type="range" min="1" max="6" step="0.01" value="3.3"></div>
+      <div class="ctrl"><div class="row"><label for="tsp">Level 2 lifetime <span class="m"><i>t</i><sub>sp</sub></span></label><output id="tspo"></output></div><input id="tsp" type="range" min="-6" max="-2.5" step="0.01" value="-4"></div>
+      <div class="ctrl"><div class="row"><label for="R2">Output mirror reflectance <span class="m"><i>ℛ</i>₂</span></label><output id="R2o"></output></div><input id="R2" type="range" min="0.3" max="0.999" step="0.001" value="0.9"></div>
+      <div class="ctrl"><div class="row"><label for="lint">Internal loss per pass</label><output id="linto"></output></div><input id="lint" type="range" min="0" max="0.15" step="0.001" value="0.01"></div>
+      <div class="ctrl"><div class="row"><label for="gap">1–2 energy gap (drag level 2 too)</label><output id="gapo"></output></div><input id="gap" type="range" min="1.2" max="3.2" step="0.01" value="2.0"></div>
+      <div class="ctrl"><div class="row"><label for="speed">Speed</label><output id="speedo"></output></div><input id="speed" type="range" min="0.1" max="4" step="0.05" value="1"></div>
+      <div class="bar"><button type="button" id="play">Pause</button><button type="button" id="dark">Empty cavity</button><button type="button" id="reset">Reset atoms</button></div>
+      <p class="note">The left mirror reflects 100 %. Medium 1 cm long, cavity 30 cm, 10¹⁹ atoms per cm³, linewidth 3 THz.</p>
+    </section>
+
+    <section class="card" aria-labelledby="levTitle">
+      <h2 id="levTitle">Energy levels</h2>
+      <svg id="levels" viewBox="0 0 440 460" role="img" aria-label="Energy-level diagram with populations; level 2 can be dragged up or down to change the laser transition energy."></svg>
+      <p class="note">Drag the round handle on level 2 to change the laser wavelength. Bars show each level's share of the atoms.</p>
+    </section>
+
+    <section class="card" aria-labelledby="outTitle">
+      <h2 id="outTitle">What the laser does</h2>
+      <div class="read" aria-live="polite">
+        <div><span>wavelength <span class="m"><i>λ</i></span></span><b id="lamo"></b></div>
+        <div><span>cross section <span class="m"><i>σ</i></span></span><b id="sigo"></b></div>
+        <div><span>photon lifetime <span class="m"><i>τ</i><sub>p</sub></span></span><b id="taupo"></b></div>
+        <div><span>threshold <span class="m"><i>N</i><sub>t</sub>/<i>N</i><sub>a</sub></span></span><b id="ntho"></b></div>
+        <div><span>threshold pump</span><b id="wtho"></b></div>
+        <div><span>pump / threshold</span><b id="ratio"></b></div>
+        <div class="big"><span>internal power</span><b id="pinto"></b></div>
+        <div class="big"><span>output power</span><b id="pouto"></b></div>
+      </div>
+      <div class="gl" aria-live="off">
+        <span>round-trip gain</span><div class="track"><div class="fill" id="gbar"></div></div><output id="gval"></output>
+        <span>round-trip loss</span><div class="track"><div class="fill" id="lbar" style="background:var(--pout)"></div></div><output id="lval"></output>
+      </div>
+      <p class="status" id="status"></p>
+    </section>
+  </div>
+
+  <div class="plots">
+    <div class="card"><h2>Populations</h2>
+      <canvas id="pn" width="600" height="300" role="img" aria-label="N1, N2 and N over time as fractions of all atoms, with the threshold inversion dashed."></canvas>
+      <div class="legend" aria-hidden="true"><span><i class="sw" style="background:var(--n2c)"></i><span class="m"><i>N</i>₂</span></span><span><i class="sw" style="background:var(--n1c)"></i><span class="m"><i>N</i>₁</span></span><span><i class="sw" style="background:var(--nc)"></i><span class="m"><i>N</i> = <i>N</i>₂ − <i>N</i>₁</span></span><span>dashed: threshold <span class="m"><i>N</i><sub>t</sub></span></span></div>
+    </div>
+    <div class="card"><h2>Power inside and outside</h2>
+      <canvas id="pp" width="600" height="300" role="img" aria-label="Internal and output laser power over time."></canvas>
+      <div class="legend" aria-hidden="true"><span><i class="sw" style="background:var(--pint)"></i>internal (arriving at the output mirror)</span><span><i class="sw" style="background:var(--pout)"></i>output</span></div>
+    </div>
+    <div class="card"><h2>Output versus pump</h2>
+      <canvas id="pc" width="600" height="300" role="img" aria-label="Steady-state output power against pump rate: zero below threshold, then rising in a straight line."></canvas>
+      <div class="legend" aria-hidden="true"><span><i class="sw" style="background:var(--pout)"></i>steady-state output</span><span>dot: your pump</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const H = 6.626e-34, C = 2.998e10, EV = 1.602e-19;            // c in cm/s
+  const NA = 1e19, LG = 1, LC = 30, AREA = 0.01, DNU = 3e12, NREF = 1.6, BETA = 1e-9;
+  const VG = AREA * LG, VC = AREA * LC;
+  let lv = 4, running = true;
+
+  const css = () => { const s = getComputedStyle(document.documentElement), g = (k) => s.getPropertyValue(k).trim(); return { ink: g('--ink'), dim: g('--dim'), line: g('--line'), grid: g('--grid'), inner: g('--inner'), atom: g('--atom'), mirror: g('--mirror'), medium: g('--medium'), edge: g('--medium-edge'), n1: g('--n1c'), n2: g('--n2c'), n: g('--nc'), pint: g('--pint'), pout: g('--pout'), decay: g('--decay'), panel: g('--panel') }; };
+  let K = css();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { K = css(); drawLevels(); });
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Colour of light of a given wavelength (nm); infrared shown as deep red, ultraviolet as deep violet.
+  function wl2rgb(nm) {
+    const w = Math.max(380, Math.min(750, nm)); let r = 0, g = 0, b = 0;
+    if (w < 440) { r = -(w - 440) / 60; b = 1; } else if (w < 490) { g = (w - 440) / 50; b = 1; } else if (w < 510) { g = 1; b = -(w - 510) / 20; }
+    else if (w < 580) { r = (w - 510) / 70; g = 1; } else if (w < 645) { r = 1; g = -(w - 645) / 65; } else r = 1;
+    const f = w < 420 ? 0.4 + 0.6 * (w - 380) / 40 : w > 700 ? 0.45 + 0.55 * (750 - w) / 50 : 1;
+    return 'rgb(' + [r, g, b].map((v) => Math.round(255 * Math.pow(v * f, 0.8))).join(',') + ')';
+  }
+  const band = (nm) => nm > 700 ? ' (infrared)' : nm < 400 ? ' (ultraviolet)' : '';
+
+  // Energies (eV) of the levels for each scheme; 'g' ground, '1' lower, '2' upper, '3' pump.
+  function levelsE(gap) {
+    if (lv === 2) return { 1: 0, 2: gap };
+    if (lv === 3) return { 1: 0, 2: gap, 3: gap + 0.4 };
+    return { g: 0, 1: 0.25, 2: 0.25 + gap, 3: 0.65 + gap };
+  }
+
+  function params() {
+    const Wp = Math.pow(10, +$('Wp').value), tsp = Math.pow(10, +$('tsp').value), R2 = +$('R2').value, gap = +$('gap').value, lp = +$('lint').value;
+    const lam = 1239.84 / gap, lamCm = lam * 1e-7, hv = gap * EV;
+    const sig = lamCm * lamCm / (8 * Math.PI * NREF * NREF * tsp) * (2 / (Math.PI * DNU));
+    const loss = -Math.log(R2) - 2 * Math.log(1 - lp), taup = 2 * LC / (C * loss), Nth = loss / (2 * sig * LG), tau1 = tsp / 1000;
+    let Wth = Infinity;
+    if (lv === 3) Wth = (NA + Nth) / ((NA - Nth) * tsp);
+    if (lv === 4) Wth = Nth / ((NA - Nth) * tsp);
+    if (Nth >= NA) Wth = Infinity;
+    const E = levelsE(gap), Epump = lv === 4 ? E[3] - E.g : lv === 3 ? E[3] - E[1] : gap;
+    return { Wp, tsp, R2, lp, gap, lam, hv, sig, loss, taup, Nth, Wth, tau1, E, pumpNm: 1239.84 / Epump };
+  }
+  // Steady-state output (W) for a pump W (rate equations with the photon number clamped by the threshold).
+  function steadyOut(p, W) {
+    let Q = 0;
+    if (lv === 4 && W > p.Wth) Q = p.taup * VG * (W * (NA - p.Nth) - p.Nth / p.tsp);
+    if (lv === 3 && W > p.Wth) { const N2 = (NA + p.Nth) / 2; Q = p.taup * VG * (W * (NA - N2) - N2 / p.tsp); }
+    return Math.max(0, Q) * p.hv * C * (-Math.log(p.R2)) / (2 * LC);
+  }
+
+  // State: populations (cm^-3) of lower laser level N1 and upper N2, and the photon number Q in the cavity mode.
+  let N1 = lv === 4 ? 0 : NA, N2 = 0, Q = 1, simT = 0;
+  const trace = [];
+  function resetAtoms() { N2 = 0; N1 = lv === 4 ? 0 : NA; Q = 1; trace.length = 0; }
+  function deriv(p, n1, n2, q) {
+    // net stimulated transitions per cm^3 per s; with V_G/V_C = l/L this gives a round-trip gain 2 sigma N l, the same as the threshold condition
+    const st = C * p.sig * (n2 - n1) * q / VC;
+    let d2, d1;
+    if (lv === 2) { d2 = p.Wp * (n1 - n2) - n2 / p.tsp - st; d1 = -d2; }
+    else if (lv === 3) { d2 = p.Wp * n1 - n2 / p.tsp - st; d1 = -d2; }
+    else { const n0 = Math.max(0, NA - n1 - n2); d2 = p.Wp * n0 - n2 / p.tsp - st; d1 = n2 / p.tsp + st - n1 / p.tau1; }
+    const dq = st * VG + BETA * n2 / p.tsp * VG - q / p.taup;
+    return [d1, d2, dq];
+  }
+  function advance(p, T) {
+    const dt = Math.min(p.taup, p.tau1, p.tsp) / 6;
+    let steps = Math.min(30000, Math.ceil(T / dt)); const h = T / steps;
+    const every = Math.max(1, Math.floor(steps / 6));
+    for (let i = 0; i < steps; i++) {
+      const a = deriv(p, N1, N2, Q), b = deriv(p, N1 + h / 2 * a[0], N2 + h / 2 * a[1], Q + h / 2 * a[2]);
+      const c = deriv(p, N1 + h / 2 * b[0], N2 + h / 2 * b[1], Q + h / 2 * b[2]), d = deriv(p, N1 + h * c[0], N2 + h * c[1], Q + h * c[2]);
+      N1 += h / 6 * (a[0] + 2 * b[0] + 2 * c[0] + d[0]); N2 += h / 6 * (a[1] + 2 * b[1] + 2 * c[1] + d[1]); Q += h / 6 * (a[2] + 2 * b[2] + 2 * c[2] + d[2]);
+      N1 = Math.min(NA, Math.max(0, N1)); N2 = Math.min(NA - (lv === 4 ? N1 : 0), Math.max(0, N2)); Q = Math.max(0, Q);
+      simT += h;
+      if (i % every === 0) trace.push([simT, N1, N2, Q]);
+    }
+    const win = 12 * p.tsp; while (trace.length && trace[0][0] < simT - win) trace.shift();
+  }
+  // Output: the photons that leave through the output mirror, Q hv c(-ln R2)/(2L). Internal power: the power arriving at the output mirror, P_out/(1 - R2).
+  const pout = (p, q) => q * p.hv * C * (-Math.log(p.R2)) / (2 * LC), pint = (p, q) => pout(p, q) / (1 - p.R2);
+
+  // ---- formatting
+  const sup = (e) => String(e).replace('-', '⁻').replace(/\d/g, (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]);
+  const sci = (v) => { if (!isFinite(v)) return '∞'; if (v === 0) return '0'; const e = Math.floor(Math.log10(Math.abs(v))); if (e >= -2 && e <= 3) { const s = v.toPrecision(3); return s.includes('.') ? s.replace(/\.?0+$/, '') : s; } return (v / Math.pow(10, e)).toFixed(2) + '×10' + sup(e); };
+  const time = (s) => s >= 1e-3 ? (s * 1e3).toPrecision(3) + ' ms' : s >= 1e-6 ? (s * 1e6).toPrecision(3) + ' µs' : (s * 1e9).toPrecision(3) + ' ns';
+  const watts = (w) => w < 1e-6 ? '≈ 0' : w >= 1e3 ? (w / 1e3).toPrecision(3) + ' kW' : w >= 1 ? w.toPrecision(3) + ' W' : w >= 1e-3 ? (w * 1e3).toPrecision(3) + ' mW' : (w * 1e6).toPrecision(3) + ' µW';
+
+  // ---- level diagram (SVG, level 2 draggable)
+  const svg = $('levels'), NS = 'http://www.w3.org/2000/svg';
+  const EY = (E) => 420 - E * 92;
+  let dragging = false;
+  function drawLevels() {
+    const p = params(), E = p.E, laser = wl2rgb(p.lam), pump = wl2rgb(p.pumpNm);
+    const names = lv === 2 ? { 1: 'lower laser level', 2: 'upper laser level' } : lv === 3 ? { 1: 'ground = lower laser level', 2: 'upper laser level', 3: 'pump level' } : { g: 'ground state', 1: 'lower laser level', 2: 'upper laser level', 3: 'pump level' };
+    const lower = lv === 4 ? 'g' : '1', top = lv === 2 ? '2' : '3';
+    const pops = popsNow();
+    let s = '';
+    s += '<path d="M40 30V430" stroke="' + K.dim + '" stroke-width="1.5"/><path d="M40 24l-6 12h12z" fill="' + K.dim + '"/><text x="48" y="34" font-size="14" fill="' + K.dim + '">energy</text>';
+    Object.keys(E).forEach((k) => {
+      const y = EY(E[k]); s += '<line x1="70" x2="300" y1="' + y + '" y2="' + y + '" stroke="' + K.ink + '" stroke-width="4"/>';
+      s += '<text x="308" y="' + (y + 5) + '" font-size="14" fill="' + K.dim + '">' + names[k] + '</text>';
+      const f = pops[k] || 0; s += '<rect x="70" y="' + (y + 4) + '" width="' + (230 * f).toFixed(1) + '" height="7" rx="3" fill="' + (k === '2' ? laser : K.atom) + '" opacity="0.85"/>';
+    });
+    // transitions
+    s += '<line x1="110" x2="110" y1="' + (EY(E[lower]) - 6) + '" y2="' + (EY(E[top]) + 16) + '" stroke="' + pump + '" stroke-width="4"/><path d="M110 ' + (EY(E[top]) + 4) + 'l-8 14h16z" fill="' + pump + '"/>';
+    if (lv !== 2) { const y0 = EY(E[3]) + 5, y1 = EY(E[2]) - 5; let d = 'M220 ' + y0; for (let i = 1; i <= 6; i++) d += 'L' + (220 + (i % 2 ? 7 : -7)) + ' ' + (y0 + (y1 - y0) * i / 6); s += '<path d="' + d + '" fill="none" stroke="' + K.decay + '" stroke-width="2.5"/>'; }
+    s += '<line x1="180" x2="180" y1="' + (EY(E[2]) + 6) + '" y2="' + (EY(E[1]) - 16) + '" stroke="' + laser + '" stroke-width="5"/><path d="M180 ' + (EY(E[1]) - 4) + 'l-8 -14h16z" fill="' + laser + '"/>';
+    if (lv === 4) { const y0 = EY(E[1]) + 5, y1 = EY(E.g) - 5; let d = 'M240 ' + y0; for (let i = 1; i <= 4; i++) d += 'L' + (240 + (i % 2 ? 7 : -7)) + ' ' + (y0 + (y1 - y0) * i / 4); s += '<path d="' + d + '" fill="none" stroke="' + K.decay + '" stroke-width="2.5"/>'; }
+    s += '<text x="118" y="' + ((EY(E[lower]) + EY(E[top])) / 2) + '" font-size="13" fill="' + K.dim + '">pump</text>';
+    s += '<text x="188" y="' + ((EY(E[2]) + EY(E[1])) / 2 + 22) + '" font-size="13" fill="' + K.dim + '">' + Math.round(p.lam) + ' nm</text>';
+    s += '<circle class="handle" cx="300" cy="' + EY(E[2]) + '" r="12" fill="' + laser + '" stroke="' + K.ink + '" stroke-width="2" tabindex="0" role="slider" aria-label="Upper laser level: drag to change the energy gap" aria-valuemin="1.2" aria-valuemax="3.2" aria-valuenow="' + p.gap.toFixed(2) + '"/>';
+    svg.innerHTML = s;
+    const hd = svg.querySelector('.handle');
+    hd.addEventListener('pointerdown', (e) => { dragging = true; hd.setPointerCapture(e.pointerId); });
+    hd.addEventListener('keydown', (e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { $('gap').value = (+$('gap').value + (e.key === 'ArrowUp' ? 0.05 : -0.05)).toFixed(2); e.preventDefault(); refresh(); svg.querySelector('.handle').focus(); } });
+  }
+  svg.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const y = pt.matrixTransform(svg.getScreenCTM().inverse()).y;
+    const E = levelsE(+$('gap').value), gap = (420 - y) / 92 - E[1];
+    $('gap').value = Math.max(1.2, Math.min(3.2, gap)).toFixed(2); refresh();
+  });
+  window.addEventListener('pointerup', () => { dragging = false; });
+  function popsNow() {
+    if (lv === 2) return { 1: N1 / NA, 2: N2 / NA };
+    if (lv === 3) return { 1: N1 / NA, 2: N2 / NA, 3: 0 };
+    return { g: Math.max(0, NA - N1 - N2) / NA, 1: N1 / NA, 2: N2 / NA, 3: 0 };
+  }
+
+  // ---- readouts
+  function refresh() {
+    const p = params();
+    document.querySelectorAll('[data-lv]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.lv === lv)));
+    $('Wpo').textContent = sci(p.Wp) + ' s⁻¹'; $('tspo').textContent = time(p.tsp); $('R2o').textContent = (100 * p.R2).toFixed(1) + ' %'; $('linto').textContent = (100 * p.lp).toFixed(1) + ' %';
+    $('gapo').textContent = p.gap.toFixed(2) + ' eV · ' + Math.round(p.lam) + ' nm' + band(p.lam); $('speedo').textContent = (+$('speed').value).toFixed(2) + ' t_sp per s';
+    $('lamo').textContent = Math.round(p.lam) + ' nm'; $('sigo').textContent = sci(p.sig) + ' cm²'; $('taupo').textContent = time(p.taup);
+    $('ntho').textContent = p.Nth >= NA ? '> 1' : (p.Nth / NA).toPrecision(2); $('wtho').textContent = lv === 2 ? 'none' : isFinite(p.Wth) ? sci(p.Wth) + ' s⁻¹' : 'unreachable';
+    $('ratio').textContent = lv === 2 || !isFinite(p.Wth) ? '—' : (p.Wp / p.Wth).toPrecision(3);
+    $('lgLaser').style.background = wl2rgb(p.lam); $('lgPump').style.background = wl2rgb(p.pumpNm);
+    drawLevels();
+    return p;
+  }
+  function status(p) {
+    const st = $('status'); st.className = 'status';
+    if (lv === 2) { st.classList.add('no'); st.textContent = 'Two levels: pumping on the laser transition can only equalize the populations (N ≤ 0), so the gain never exceeds the losses. No laser.'; return; }
+    if (!isFinite(p.Wth)) { st.classList.add('no'); st.textContent = 'The losses are too high: even full inversion cannot reach threshold.'; return; }
+    const r = p.Wp / p.Wth;
+    if (r < 1) st.textContent = 'Below threshold: the gain is smaller than the mirror and internal losses. Only spontaneous emission leaks out. Pump ' + (1 / r).toPrecision(2) + '× harder to lase.';
+    else { st.classList.add('on'); st.textContent = 'Lasing at ' + r.toPrecision(3) + '× threshold. The inversion is clamped at N_t: the extra pumping goes into laser photons, not into more inversion.'; }
+  }
+
+  // ---- canvases
+  function fit(c, w, h) { const r = Math.min(2, window.devicePixelRatio || 1); c.width = w * r; c.height = h * r; const x = c.getContext('2d'); x.setTransform(r, 0, 0, r, 0, 0); return x; }
+  const rx = fit($('res'), 1240, 320), nx = fit($('pn'), 600, 300), px = fit($('pp'), 600, 300), cx2 = fit($('pc'), 600, 300);
+  const MIRL = 120, MIRR = 940, MED0 = 380, MED1 = 680, CY = 190;
+  const atomsXY = []; for (let r = 0; r < 4; r++) for (let c = 0; c < 12; c++) atomsXY.push([MED0 + 18 + c * 24 + (r % 2) * 10, CY - 42 + r * 28]);
+  const inside = [], outside = []; let spawnOut = 0, meterRange = 0.1, needle = 0;
+  const METER = 1040;
+  function drawRes(p, dtReal) {
+    const c = rx, laser = wl2rgb(p.lam), pump = wl2rgb(p.pumpNm), q = Q, Pout = pout(p, q);
+    c.clearRect(0, 0, 1240, 320);
+    // pump light from above: more rays for a stronger pump
+    const nRay = Math.max(1, Math.round((Math.log10(p.Wp) - 1) / 5 * 14));
+    c.strokeStyle = pump; c.lineWidth = 3; c.globalAlpha = 0.75;
+    for (let k = 0; k < nRay; k++) { const x = MED0 + (k + 0.5) * (MED1 - MED0) / nRay; c.beginPath(); c.moveTo(x, 20); c.lineTo(x, CY - 70); c.stroke(); c.beginPath(); c.fillStyle = pump; c.moveTo(x, CY - 62); c.lineTo(x - 6, CY - 74); c.lineTo(x + 6, CY - 74); c.fill(); }
+    c.globalAlpha = 1;
+    // cavity axis
+    c.strokeStyle = K.line; c.setLineDash([6, 6]); c.lineWidth = 1.5; c.beginPath(); c.moveTo(MIRL, CY); c.lineTo(MIRR, CY); c.stroke(); c.setLineDash([]);
+    // the beam: a shaded band along the axis, darker for more power (log scale); not over the medium
+    const fIn = Math.max(0, Math.min(1, (Math.log10(Math.max(1, q)) - 6) / 9)), fOut = Math.max(0, Math.min(1, (Math.log10(Math.max(1e-9, Pout)) + 3) / 7));
+    c.fillStyle = laser;
+    if (fIn > 0) { c.globalAlpha = 0.08 + 0.32 * fIn; c.fillRect(MIRL, CY - 40, MED0 - MIRL, 80); c.fillRect(MED1, CY - 40, MIRR - MED1, 80); }
+    if (fOut > 0) { c.globalAlpha = 0.08 + 0.32 * fOut; c.fillRect(MIRR + 14, CY - 34, METER - MIRR - 14, 68); }
+    c.globalAlpha = 1;
+    // medium and atoms
+    c.fillStyle = K.medium; c.strokeStyle = K.edge; c.lineWidth = 2; c.beginPath(); c.roundRect(MED0, CY - 60, MED1 - MED0, 120, 12); c.fill(); c.stroke();
+    const nA = atomsXY.length, k2 = Math.round(nA * N2 / NA), k1 = lv === 4 ? Math.round(nA * N1 / NA) : 0;
+    atomsXY.forEach(([x, y], i) => {
+      if (i < k2) { c.globalAlpha = 0.3; c.fillStyle = laser; c.beginPath(); c.arc(x, y, 11, 0, 2 * Math.PI); c.fill(); c.globalAlpha = 1; c.fillStyle = laser; c.beginPath(); c.arc(x, y, 6, 0, 2 * Math.PI); c.fill(); }
+      else if (i < k2 + k1) { c.strokeStyle = laser; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 6, 0, 2 * Math.PI); c.stroke(); }
+      else { c.fillStyle = K.atom; c.beginPath(); c.arc(x, y, 5, 0, 2 * Math.PI); c.fill(); }
+    });
+    // mirrors: the left reflects all; the right is drawn fainter the more it transmits
+    c.fillStyle = K.mirror; c.fillRect(MIRL - 14, CY - 80, 14, 160);
+    c.globalAlpha = 0.25 + 0.75 * p.R2; c.fillRect(MIRR, CY - 80, 14, 160); c.globalAlpha = 1;
+    c.fillStyle = K.dim; c.font = '14px Inter, system-ui, sans-serif'; c.textAlign = 'center';
+    c.fillText('mirror 100 %', MIRL - 7, CY + 104); c.fillText('output ' + (100 * p.R2).toFixed(1) + ' %', MIRR + 7, CY + 104);
+    // photons inside: count on a log scale of the photon number
+    const want = Math.round(Math.max(0, Math.min(70, (Math.log10(Math.max(1, q)) - 6) / 9 * 70)));
+    while (inside.length < want) inside.push({ x: MIRL + Math.random() * (MIRR - MIRL), y: CY + (Math.random() * 2 - 1) * 36, v: Math.random() < 0.5 ? -1 : 1 });
+    while (inside.length > want) inside.pop();
+    const V = 620 * dtReal;
+    if (!reduce) for (const ph of inside) { ph.x += ph.v * V; if (ph.x < MIRL + 4) { ph.x = 2 * (MIRL + 4) - ph.x; ph.v = 1; } if (ph.x > MIRR - 4) { ph.x = 2 * (MIRR - 4) - ph.x; ph.v = -1; } }
+    c.fillStyle = laser; for (const ph of inside) { c.beginPath(); c.arc(ph.x, ph.y, 4, 0, 2 * Math.PI); c.fill(); }
+    // photons outside: emitted at a rate on a log scale of the output power
+    const rate = Math.max(0, Math.min(40, (Math.log10(Math.max(1e-9, Pout)) + 3) / 7 * 40));
+    if (!reduce) { spawnOut += rate * dtReal; while (spawnOut >= 1) { spawnOut -= 1; outside.push({ x: MIRR + 16, y: CY + (Math.random() * 2 - 1) * 30 }); } }
+    for (let i = outside.length - 1; i >= 0; i--) { const o = outside[i]; if (!reduce) o.x += 620 * dtReal; if (o.x > METER) outside.splice(i, 1); }
+    c.fillStyle = laser; for (const o of outside) { c.globalAlpha = Math.max(0, Math.min(1, (METER - o.x) / 30)); c.beginPath(); c.arc(o.x, o.y, 4, 0, 2 * Math.PI); c.fill(); } c.globalAlpha = 1;
+    c.fillStyle = K.dim; c.textAlign = 'left'; c.fillText('beam', MIRR + 26, CY - 52);
+    drawMeter(c, Pout, dtReal);
+  }
+  // An analogue power meter: fixed linear scale (the chosen range), a damped needle, and the reading.
+  function drawMeter(c, P, dt) {
+    const x0 = METER, y0 = 40, w = 190, h = 250, cx = x0 + w / 2, cy = y0 + 150, r = 78, a0 = Math.PI * 1.15, a1 = Math.PI * 1.85;
+    c.fillStyle = K.inner; c.strokeStyle = K.mirror; c.lineWidth = 2; c.beginPath(); c.roundRect(x0, y0, w, h, 14); c.fill(); c.stroke();
+    c.fillStyle = K.mirror; c.beginPath(); c.arc(x0, CY, 16, -Math.PI / 2, Math.PI / 2); c.fill();
+    c.strokeStyle = K.dim; c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, r, a0, a1); c.stroke();
+    c.font = '12px Inter, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = K.dim;
+    for (let i = 0; i <= 10; i++) { const a = a0 + (a1 - a0) * i / 10, L = i % 5 === 0 ? 12 : 6; c.beginPath(); c.moveTo(cx + r * Math.cos(a), cy + r * Math.sin(a)); c.lineTo(cx + (r - L) * Math.cos(a), cy + (r - L) * Math.sin(a)); c.stroke(); if (i % 5 === 0) c.fillText(rangeLabel(meterRange * i / 10), cx + (r + 16) * Math.cos(a), cy + (r + 16) * Math.sin(a)); }
+    c.fillStyle = K.pout; c.globalAlpha = 0.25; c.beginPath(); c.arc(cx, cy, r - 2, a1 - (a1 - a0) * 0.06, a1); c.arc(cx, cy, r - 14, a1, a1 - (a1 - a0) * 0.06, true); c.fill(); c.globalAlpha = 1;
+    const target = Math.min(1.04, P / meterRange), k = reduce ? 1 : 1 - Math.exp(-dt * 6);
+    needle += (target - needle) * k;
+    const a = a0 + (a1 - a0) * Math.max(-0.02, needle);
+    c.strokeStyle = K.pout; c.lineWidth = 3; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + (r - 8) * Math.cos(a), cy + (r - 8) * Math.sin(a)); c.stroke();
+    c.fillStyle = K.ink; c.beginPath(); c.arc(cx, cy, 6, 0, 2 * Math.PI); c.fill();
+    c.font = '600 18px Inter, system-ui, sans-serif'; c.fillText(P > meterRange * 1.02 ? 'over range' : watts(P), cx, cy + 36);
+    c.font = '11px Inter, system-ui, sans-serif'; c.fillStyle = K.dim; c.fillText('full scale (W)', cx, y0 + 207);
+    c.font = '13px Inter, system-ui, sans-serif'; c.fillStyle = K.dim; c.fillText('power meter', cx, y0 + 20);
+  }
+  function rangeLabel(v) { return v === 0 ? '0' : v >= 1 ? +v.toPrecision(2) + ' W' : +(v * 1e3).toPrecision(2) + ' mW'; }
+  function frameAxes(ctx, L, R, T, B, xl, yl) {
+    ctx.clearRect(0, 0, 600, 300); ctx.strokeStyle = K.grid; ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) { const y = T + (B - T) * i / 4; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(R, y); ctx.stroke(); }
+    ctx.strokeStyle = K.dim; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(L, T); ctx.lineTo(L, B); ctx.lineTo(R, B); ctx.stroke();
+    ctx.fillStyle = K.dim; ctx.font = '14px Inter, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(xl, (L + R) / 2, 298);
+    ctx.save(); ctx.translate(14, (T + B) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText(yl, 0, 0); ctx.restore();
+  }
+  function drawPops(p) {
+    const L = 64, R = 585, T = 14, B = 260, win = 12 * p.tsp, ymin = -1, ymax = 1;
+    frameAxes(nx, L, R, T, B, 'last ' + time(win), 'fraction of atoms');
+    const X = (t) => R - (simT - t) / win * (R - L), Y = (v) => B - (v - ymin) / (ymax - ymin) * (B - T);
+    nx.strokeStyle = K.dim; nx.beginPath(); nx.moveTo(L, Y(0)); nx.lineTo(R, Y(0)); nx.stroke();
+    if (lv !== 2 && p.Nth < NA) { nx.setLineDash([6, 6]); nx.strokeStyle = K.n; nx.beginPath(); nx.moveTo(L, Y(p.Nth / NA)); nx.lineTo(R, Y(p.Nth / NA)); nx.stroke(); nx.setLineDash([]); }
+    const line = (f, col) => { nx.strokeStyle = col; nx.lineWidth = 2.5; nx.beginPath(); trace.forEach((r, i) => { const x = X(r[0]), y = Y(f(r)); i ? nx.lineTo(x, y) : nx.moveTo(x, y); }); nx.stroke(); };
+    line((r) => r[2] / NA, K.n2); line((r) => r[1] / NA, K.n1); line((r) => (r[2] - r[1]) / NA, K.n);
+    nx.fillStyle = K.dim; nx.textAlign = 'right'; nx.textBaseline = 'middle'; nx.font = '13px Inter, system-ui, sans-serif'; nx.fillText('1', L - 6, Y(1)); nx.fillText('0', L - 6, Y(0)); nx.fillText('−1', L - 6, Y(-1));
+  }
+  function drawPower(p) {
+    const L = 64, R = 585, T = 14, B = 260, win = 12 * p.tsp;
+    let mx = 1e-6; trace.forEach((r) => { mx = Math.max(mx, pint(p, r[3])); });
+    frameAxes(px, L, R, T, B, 'last ' + time(win), 'power');
+    const X = (t) => R - (simT - t) / win * (R - L), Y = (v) => B - v / (mx * 1.1) * (B - T);
+    const line = (f, col) => { px.strokeStyle = col; px.lineWidth = 2.5; px.beginPath(); trace.forEach((r, i) => { const x = X(r[0]), y = Y(f(r)); i ? px.lineTo(x, y) : px.moveTo(x, y); }); px.stroke(); };
+    line((r) => pint(p, r[3]), K.pint); line((r) => pout(p, r[3]), K.pout);
+    px.fillStyle = K.dim; px.textAlign = 'right'; px.textBaseline = 'middle'; px.font = '13px Inter, system-ui, sans-serif'; px.fillText(watts(mx * 1.1), L - 6, T + 6); px.fillText('0', L - 6, B);
+  }
+  function drawCurve(p) {
+    const L = 64, R = 585, T = 14, B = 260;
+    const xmax = Math.max(isFinite(p.Wth) ? 2.5 * p.Wth : p.Wp * 2, p.Wp * 1.3);
+    const ymax = Math.max(1e-6, steadyOut(p, xmax)) * 1.1;
+    frameAxes(cx2, L, R, T, B, 'pump rate W_p (s⁻¹)', 'output');
+    const X = (w) => L + w / xmax * (R - L), Y = (v) => B - v / ymax * (B - T);
+    cx2.strokeStyle = K.pout; cx2.lineWidth = 3; cx2.beginPath();
+    for (let i = 0; i <= 200; i++) { const w = xmax * i / 200, y = Y(steadyOut(p, w)); i ? cx2.lineTo(X(w), y) : cx2.moveTo(X(w), y); } cx2.stroke();
+    if (isFinite(p.Wth) && lv !== 2) { cx2.setLineDash([6, 6]); cx2.strokeStyle = K.dim; cx2.lineWidth = 1.5; cx2.beginPath(); cx2.moveTo(X(p.Wth), T); cx2.lineTo(X(p.Wth), B); cx2.stroke(); cx2.setLineDash([]); cx2.fillStyle = K.dim; cx2.textAlign = 'left'; cx2.font = '13px Inter, system-ui, sans-serif'; cx2.fillText('threshold', X(p.Wth) + 5, T + 10); }
+    cx2.fillStyle = K.n2; cx2.beginPath(); cx2.arc(X(p.Wp), Y(steadyOut(p, p.Wp)), 7, 0, 2 * Math.PI); cx2.fill(); cx2.strokeStyle = K.panel; cx2.lineWidth = 2; cx2.stroke();
+    cx2.fillStyle = K.dim; cx2.textAlign = 'right'; cx2.textBaseline = 'middle'; cx2.fillText(watts(ymax), L - 6, T + 6); cx2.fillText('0', L - 6, B);
+    cx2.textAlign = 'center'; cx2.textBaseline = 'top'; cx2.fillText(sci(xmax), R, B + 4); cx2.fillText('0', L, B + 4);
+  }
+
+  let last = performance.now(), frames = 0;
+  function frame(t) {
+    const dtReal = Math.min(0.05, (t - last) / 1000); last = t;
+    const p = params();
+    if (running) advance(p, dtReal * (+$('speed').value) * p.tsp);
+    $('pinto').textContent = watts(pint(p, Q)); $('pouto').textContent = watts(pout(p, Q));
+    // Gain versus loss per round trip, both as ln of the power factor; the bars share one scale.
+    const gRT = 2 * p.sig * (N2 - N1) * LG, full = Math.max(1.6 * p.loss, gRT * 1.1, 1e-6);
+    $('gbar').style.width = (100 * Math.max(0, gRT) / full).toFixed(1) + '%';
+    $('gbar').style.background = gRT >= p.loss * 0.995 ? 'var(--ok)' : 'var(--n2c)';
+    $('lbar').style.width = (100 * p.loss / full).toFixed(1) + '%';
+    $('gval').textContent = gRT >= 0 ? '×' + Math.exp(gRT).toFixed(3) : 'absorbing';
+    $('lval').textContent = '÷' + Math.exp(p.loss).toFixed(3);
+    status(p);
+    drawRes(p, running ? dtReal : 0); drawPops(p); drawPower(p); drawCurve(p);
+    if (++frames % 6 === 0 && !dragging && !(document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('handle'))) drawLevels();
+    requestAnimationFrame(frame);
+  }
+  document.querySelectorAll('[data-rg]').forEach((b) => b.addEventListener('click', () => { meterRange = +b.dataset.rg; document.querySelectorAll('[data-rg]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }));
+  document.querySelectorAll('[data-lv]').forEach((b) => b.addEventListener('click', () => { lv = +b.dataset.lv; resetAtoms(); refresh(); }));
+  ['Wp', 'tsp', 'R2', 'lint', 'gap', 'speed'].forEach((k) => $(k).addEventListener('input', refresh));
+  $('play').addEventListener('click', () => { running = !running; $('play').textContent = running ? 'Pause' : 'Play'; });
+  $('dark').addEventListener('click', () => { Q = 1; });
+  $('reset').addEventListener('click', () => { resetAtoms(); });
+  refresh();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

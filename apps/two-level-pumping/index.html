@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pumping two levels: rate equations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=STIX+Two+Text:ital,wght@0,400;1,400&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #F5F7FA; --panel: #FFFFFF; --ink: #14213D; --dim: #556070; --line: #D7DDE5; --level: #1F2E6E; --atom: #33456B;
+  --r2: #D9A800; --r1: #2F7FD8; --t21: #7B3FC4; --t20: #E07A24; --t1: #5BAA2E;
+  --n1c: #2F7FD8; --n2c: #C77700; --nc: #B3261E; --grid: #EEF1F5; --focus: #1D5FD0; --gone: #B8BFC9;
+  box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0E1726; --panel: #152033; --ink: #E6EDF5; --dim: #A3AFBF; --line: #2A3850; --level: #C9D3DF; --atom: #B8C6DA;
+    --r2: #F2C744; --r1: #5FA8FF; --t21: #B48CFF; --t20: #FF9F57; --t1: #8BD65E;
+    --n1c: #5FA8FF; --n2c: #F2B544; --nc: #FF7A70; --grid: #1E2B42; --focus: #8AB4FF;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0E1726; --panel: #152033; --ink: #E6EDF5; --dim: #A3AFBF; --line: #2A3850; --level: #C9D3DF; --atom: #B8C6DA;
+  --r2: #F2C744; --r1: #5FA8FF; --t21: #B48CFF; --t20: #FF9F57; --t1: #8BD65E;
+  --n1c: #5FA8FF; --n2c: #F2B544; --nc: #FF7A70; --grid: #1E2B42; --focus: #8AB4FF;
+}
+*, *::before, *::after { box-sizing: inherit; }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.45; }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+header h1 { margin: 0; font-size: clamp(1.6rem, 3.2vw, 2.3rem); line-height: 1.15; letter-spacing: -0.01em; }
+header p { margin: 0.4rem 0 0; color: var(--dim); max-width: 72ch; }
+.m { font-family: "STIX Two Text", Georgia, "Times New Roman", serif; font-size: 1.1em; }
+.m i { font-style: italic; }
+.grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 1.25rem; margin-top: 1.25rem; }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 1rem 1.1rem; }
+.card h2 { margin: 0 0 0.6rem; font-size: 1.05rem; }
+canvas { display: block; width: 100%; height: auto; }
+.bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.75rem; }
+button { font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 0.45rem 0.85rem; min-height: 44px; cursor: pointer; }
+button:hover { border-color: var(--focus); }
+button.primary { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ctrl { margin-bottom: 0.95rem; }
+.ctrl .row { display: flex; justify-content: space-between; align-items: baseline; gap: 0.8rem; }
+.ctrl label { font-weight: 600; display: flex; align-items: center; gap: 0.5rem; }
+.swatch { width: 14px; height: 14px; border-radius: 50%; display: inline-block; border: 3px solid currentColor; }
+.ctrl output { font-variant-numeric: tabular-nums; color: var(--dim); }
+input[type=range] { width: 100%; margin: 0.35rem 0 0; height: 28px; }
+.read { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin-top: 0.4rem; }
+.read div { border: 1px solid var(--line); border-radius: 12px; padding: 0.55rem 0.7rem; }
+.read b { display: block; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.read span { color: var(--dim); font-size: 0.9rem; }
+.ss { margin-top: 0.8rem; padding: 0.7rem 0.8rem; border-radius: 12px; background: color-mix(in srgb, var(--level) 7%, transparent); }
+.ss p { margin: 0.2rem 0; }
+.note { font-size: 0.85rem; color: var(--dim); margin: 0.6rem 0 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-size: 0.9rem; color: var(--dim); margin-top: 0.5rem; }
+.legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.presets { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.help { margin-top: 1.25rem; display: grid; gap: 0.75rem; }
+.help details { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 0.2rem 1.1rem; }
+.help summary { cursor: pointer; font-weight: 700; padding: 0.7rem 0; min-height: 44px; display: flex; align-items: center; }
+.help details[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 0.6rem; }
+.help ul, .help ol { margin: 0 0 0.9rem; padding-left: 1.3rem; }
+.help li { margin: 0.35rem 0; }
+.help details details { border-radius: 10px; padding: 0 0.8rem; margin: 0.35rem 0 0.6rem; background: color-mix(in srgb, var(--dim) 5%, var(--panel)); }
+.help details details summary { font-weight: 600; min-height: 40px; padding: 0.4rem 0; font-size: 0.95rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Pumping two levels: rate equations</h1>
+    <p>Turn the knobs and watch the populations settle. Each ball is one unit of population; the numbers and curves are the averages from the rate equations.</p>
+  </header>
+
+  <div class="help">
+    <details>
+      <summary>How to use this simulator</summary>
+      <ul>
+        <li><b>The model:</b> the two laser levels of a pumped medium, with the rate equations <span class="m">d<i>N</i>₂/d<i>t</i> = <i>R</i>₂ − <i>N</i>₂/<i>τ</i>₂</span> and <span class="m">d<i>N</i>₁/d<i>t</i> = −<i>R</i>₁ − <i>N</i>₁/<i>τ</i>₁ + <i>N</i>₂/<i>τ</i>₂₁</span>, with no light present.</li>
+        <li><b><span class="m"><i>R</i>₂</span>, pump into 2:</b> atoms per ms delivered to the upper level. In the picture they enter from the left along the yellow arrow.</li>
+        <li><b><span class="m"><i>R</i>₁</span>, pump out of 1:</b> atoms per ms removed from the lower level (depumping). They leave along the blue arrow.</li>
+        <li><b><span class="m"><i>τ</i>₂₁</span>:</b> decay time from level 2 to level 1 (purple flash; the atom drops straight down to level 1).</li>
+        <li><b><span class="m"><i>τ</i>₂₀</span>:</b> decay time from level 2 to other, lower levels (orange flash; the atom turns grey and leaves). Together, <span class="m">1/<i>τ</i>₂ = 1/<i>τ</i>₂₁ + 1/<i>τ</i>₂₀</span>.</li>
+        <li><b><span class="m"><i>τ</i>₁</span>:</b> decay time of level 1 to other levels (green flash; the atom turns grey and leaves).</li>
+        <li><b>Readouts:</b> the current <span class="m"><i>N</i>₂</span>, <span class="m"><i>N</i>₁</span> and <span class="m"><i>N</i> = <i>N</i>₂ − <i>N</i>₁</span>, and the steady-state value <span class="m"><i>N</i>₀</span> they settle to.</li>
+        <li><b>Graph:</b> the last 20 ms of the populations, with <span class="m"><i>N</i>₀</span> dashed.</li>
+        <li><b>Buttons:</b> Pause/Play, Empty both levels (restart from zero), Speed, and four example settings.</li>
+      </ul>
+      <p style="margin:0 0 0.9rem;font-size:0.85rem;color:var(--dim)">The numbers and curves are the average solution of the rate equations. The balls are one random realization of the same processes, so they fluctuate around the averages; at most 120 balls are drawn per level. Level 1 cannot go below zero: if it is pumped out faster than it fills, it stays empty and the formula for <i>N</i>₀ no longer applies.</p>
+    </details>
+    <details>
+      <summary>Worksheet</summary>
+      <ol>
+        <li><b>Steady state.</b> With the starting settings, wait for the populations to settle. Compute <span class="m"><i>τ</i>₂</span> and <span class="m"><i>N</i>₀ = <i>R</i>₂<i>τ</i>₂(1 − <i>τ</i>₁/<i>τ</i>₂₁) + <i>R</i>₁<i>τ</i>₁</span> yourself and compare with the readouts.</li>
+        <li><b>How fast?</b> Press Empty both levels and time how long <span class="m"><i>N</i>₂</span> takes to reach about 95 % of its final value. Compare with <span class="m"><i>τ</i>₂</span>.
+          <details><summary>Hint</summary><p><span class="m"><i>N</i>₂</span> rises as 1 − e<sup>−<i>t</i>/<i>τ</i>₂</sup>, so 95 % takes about 3<span class="m"><i>τ</i>₂</span>.</p></details></li>
+        <li><b>Emptying level 1.</b> Compare the examples “Level 1 empties fast” and “Bottleneck in level 1”. What condition on <span class="m"><i>τ</i>₁</span> and <span class="m"><i>τ</i>₂₁</span> is needed for a positive <span class="m"><i>N</i>₀</span> without depumping?
+          <details><summary>Hint</summary><p>With <span class="m"><i>R</i>₁ = 0</span>, <span class="m"><i>N</i>₀ > 0</span> requires <span class="m"><i>τ</i>₁ < <i>τ</i>₂₁</span>: level 1 must empty faster than level 2 feeds it.</p></details></li>
+        <li><b>Depumping.</b> Add <span class="m"><i>R</i>₁</span> in the bottleneck case. How much does <span class="m"><i>N</i>₀</span> rise? At what value of <span class="m"><i>R</i>₁</span> does level 1 empty completely?
+          <details><summary>Hint</summary><p>Each unit of <span class="m"><i>R</i>₁</span> adds <span class="m"><i>τ</i>₁</span> to <span class="m"><i>N</i>₀</span>, until <span class="m"><i>R</i>₁</span> exceeds the inflow <span class="m"><i>N</i>₂/<i>τ</i>₂₁</span>.</p></details></li>
+        <li><b>Leaky upper level.</b> Make <span class="m"><i>τ</i>₂₀</span> short. What happens to <span class="m"><i>τ</i>₂</span>, <span class="m"><i>N</i>₂</span> and <span class="m"><i>N</i>₀</span>? Why is a decay channel that bypasses level 1 bad for a laser?</li>
+        <li><b>Pump off.</b> Choose “Pump off: decay”. Describe how <span class="m"><i>N</i>₂</span> and <span class="m"><i>N</i>₁</span> evolve. Why does <span class="m"><i>N</i>₁</span> first rise before it falls?</li>
+        <li><b>Fluctuations.</b> Compare the number of balls with the averages, for large and for small populations. When are the fluctuations relatively larger?
+          <details><summary>Hint</summary><p>Random events give fluctuations of about <span class="m">√<i>N</i></span>, so the relative fluctuation <span class="m">1/√<i>N</i></span> is larger for small populations.</p></details></li>
+        <li><b>Design an ideal laser medium.</b> Choose lifetimes that give <span class="m"><i>N</i>₀</span> as close as possible to <span class="m"><i>R</i>₂<i>τ</i>₂</span>. Which known laser scheme does this correspond to?
+          <details><summary>Hint</summary><p>A long-lived upper level and a lower level that empties almost instantly: the four-level laser.</p></details></li>
+      </ol>
+    </details>
+  </div>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="atomsTitle">
+      <h2 id="atomsTitle">Atoms in levels 1 and 2</h2>
+      <canvas id="atoms" width="900" height="560" role="img" aria-label="Level 2 above level 1, each holding balls in proportion to its population; pumping adds balls to level 2 and removes them from level 1, and decays move balls down or remove them."></canvas>
+      <div class="legend" aria-hidden="true">
+        <span><i class="dot" style="background:var(--r2)"></i>pumped into 2 (R₂)</span>
+        <span><i class="dot" style="background:var(--r1)"></i>pumped out of 1 (R₁)</span>
+        <span><i class="dot" style="background:var(--t21)"></i>decay 2 → 1 (τ₂₁)</span>
+        <span><i class="dot" style="background:var(--t20)"></i>decay 2 → others (τ₂₀)</span>
+        <span><i class="dot" style="background:var(--t1)"></i>decay 1 → others (τ₁)</span>
+      </div>
+      <h2 style="margin-top:1rem">Populations over time</h2>
+      <canvas id="chart" width="900" height="300" role="img" aria-label="Populations N1, N2 and N = N2 minus N1 over the last 20 ms."></canvas>
+      <div class="legend" aria-hidden="true">
+        <span><i class="dot" style="background:var(--n2c)"></i><span class="m"><i>N</i>₂</span></span>
+        <span><i class="dot" style="background:var(--n1c)"></i><span class="m"><i>N</i>₁</span></span>
+        <span><i class="dot" style="background:var(--nc)"></i><span class="m"><i>N</i> = <i>N</i>₂ − <i>N</i>₁</span></span>
+        <span>dashed: steady state <span class="m"><i>N</i>₀</span></span>
+      </div>
+      <div class="bar">
+        <button type="button" id="play" class="primary">Pause</button>
+        <button type="button" id="reset">Empty both levels</button>
+        <label for="speed" style="margin-left:auto">Speed</label>
+        <input id="speed" type="range" min="0.1" max="3" step="0.05" value="1" style="width:160px" aria-describedby="speedOut">
+        <output id="speedOut" for="speed"></output>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="knobsTitle">
+      <h2 id="knobsTitle">Pumping and decay times</h2>
+      <div class="ctrl"><div class="row"><label for="R2"><i class="swatch" style="color:var(--r2)"></i><span class="m"><i>R</i>₂</span> pump into 2</label><output id="R2o"></output></div><input id="R2" type="range" min="0" max="40" step="0.5" value="12"></div>
+      <div class="ctrl"><div class="row"><label for="R1"><i class="swatch" style="color:var(--r1)"></i><span class="m"><i>R</i>₁</span> pump out of 1</label><output id="R1o"></output></div><input id="R1" type="range" min="0" max="40" step="0.5" value="0"></div>
+      <div class="ctrl"><div class="row"><label for="t21"><i class="swatch" style="color:var(--t21)"></i><span class="m"><i>τ</i>₂₁</span> decay 2 → 1</label><output id="t21o"></output></div><input id="t21" type="range" min="-0.7" max="1" step="0.01" value="0.301"></div>
+      <div class="ctrl"><div class="row"><label for="t20"><i class="swatch" style="color:var(--t20)"></i><span class="m"><i>τ</i>₂₀</span> decay 2 → others</label><output id="t20o"></output></div><input id="t20" type="range" min="-0.3" max="2" step="0.01" value="1.301"></div>
+      <div class="ctrl"><div class="row"><label for="t1"><i class="swatch" style="color:var(--t1)"></i><span class="m"><i>τ</i>₁</span> decay 1 → others</label><output id="t1o"></output></div><input id="t1" type="range" min="-1.3" max="1" step="0.01" value="-0.301"></div>
+
+      <div class="read" aria-live="polite">
+        <div><span class="m"><i>N</i>₂</span><b id="n2o">0</b></div>
+        <div><span class="m"><i>N</i>₁</span><b id="n1o">0</b></div>
+        <div><span class="m"><i>N</i></span><b id="no">0</b></div>
+      </div>
+      <div class="ss">
+        <p><span class="m">1/<i>τ</i>₂ = 1/<i>τ</i>₂₁ + 1/<i>τ</i>₂₀</span>, so <span class="m"><i>τ</i>₂</span> = <b id="t2o"></b></p>
+        <p>Steady state: <span class="m"><i>N</i>₀ = <i>R</i>₂<i>τ</i>₂(1 − <i>τ</i>₁/<i>τ</i>₂₁) + <i>R</i>₁<i>τ</i>₁</span> = <b id="n0o"></b></p>
+        <p class="note" id="clampNote" hidden>Level 1 is pumped out faster than it fills, so it empties: <span class="m"><i>N</i>₁</span> stays at 0 and the formula no longer applies.</p>
+      </div>
+
+      <h2 style="margin-top:1rem">Try</h2>
+      <div class="presets" role="group" aria-label="Example settings">
+        <button type="button" data-p="fast1">Level 1 empties fast</button>
+        <button type="button" data-p="slow1">Bottleneck in level 1</button>
+        <button type="button" data-p="dep">Depump level 1</button>
+        <button type="button" data-p="off">Pump off: decay</button>
+      </div>
+      <p class="note">Rates in units per ms, times in ms. Rates R₁, R₂ are per unit volume; populations are in the same arbitrary units.</p>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const css = () => { const s = getComputedStyle(document.documentElement); const g = (k) => s.getPropertyValue(k).trim(); return { level: g('--level'), atom: g('--atom'), r2: g('--r2'), r1: g('--r1'), t21: g('--t21'), t20: g('--t20'), t1: g('--t1'), n1: g('--n1c'), n2: g('--n2c'), n: g('--nc'), grid: g('--grid'), dim: g('--dim'), ink: g('--ink'), line: g('--line'), gone: g('--gone') || '#B8BFC9' }; };
+  let C = css();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { C = css(); });
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const P = () => ({ R2: +$('R2').value, R1: +$('R1').value, t21: Math.pow(10, +$('t21').value), t20: Math.pow(10, +$('t20').value), t1: Math.pow(10, +$('t1').value), speed: +$('speed').value });
+  const fmt = (v) => (v >= 10 ? v.toFixed(1) : v >= 1 ? v.toFixed(2) : v.toFixed(3));
+  function labels() {
+    const p = P(), t2 = 1 / (1 / p.t21 + 1 / p.t20);
+    $('R2o').textContent = p.R2.toFixed(1) + ' /ms'; $('R1o').textContent = p.R1.toFixed(1) + ' /ms';
+    $('t21o').textContent = fmt(p.t21) + ' ms'; $('t20o').textContent = fmt(p.t20) + ' ms'; $('t1o').textContent = fmt(p.t1) + ' ms';
+    $('speedOut').textContent = p.speed.toFixed(2) + ' ms/s'; $('t2o').textContent = fmt(t2) + ' ms';
+    const n2s = p.R2 * t2, clamp = p.R1 >= n2s / p.t21;
+    $('n0o').textContent = clamp ? fmt(n2s) + ' (= N₂)' : fmt(n2s * (1 - p.t1 / p.t21) + p.R1 * p.t1);
+    $('clampNote').hidden = !clamp;
+    return { p, t2, n0: clamp ? n2s : n2s * (1 - p.t1 / p.t21) + p.R1 * p.t1 };
+  }
+
+  // Mean populations from the rate equations, and a stochastic set of balls that follows the same rates.
+  let N1 = 0, N2 = 0, simT = 0, running = true;
+  const hist = [];
+  const CAP = 120, lvl = { 1: [], 2: [] }, free = { 1: [], 2: [] };
+  for (const k of [1, 2]) for (let i = CAP - 1; i >= 0; i--) free[k].push(i);
+  const sprites = [];
+  const W = 900, H = 560, Y2 = 160, Y1 = 380, Y0 = 520, X0 = 200, COLS = 30, DX = 20, DY = 19;
+  const slotXY = (k, s) => { const col = s % COLS, row = Math.floor(s / COLS); return [X0 + col * DX, (k === 2 ? Y2 : Y1) - 12 - row * DY]; };
+  // Take a free place in level k; with col given, the free place closest to that column (so a decay can fall straight down).
+  function addBall(k, now, col) {
+    if (!free[k].length) return null;
+    let idx = free[k].length - 1;
+    if (col !== undefined) { let bd = 1e9; free[k].forEach((s, i) => { const d = Math.abs((s % COLS) - col) * 100 + Math.floor(s / COLS); if (d < bd) { bd = d; idx = i; } }); }
+    const s = free[k].splice(idx, 1)[0], b = { s, born: now }; lvl[k].push(b); return b;
+  }
+  function takeBall(k) { const a = lvl[k]; if (!a.length) return null; const i = Math.floor(Math.random() * a.length); const b = a.splice(i, 1)[0]; free[k].push(b.s); return b; }
+  function poisson(m) { if (m <= 0) return 0; if (m > 20) return Math.max(0, Math.round(m + Math.sqrt(m) * (Math.random() * 2 - 1))); let L = Math.exp(-m), k = 0, p = 1; do { k++; p *= Math.random(); } while (p > L); return k - 1; }
+
+  let now = 0;
+  function step(dtReal) {
+    const { p, t2 } = labels();
+    const dt = dtReal * p.speed; // model ms
+    // mean rate equations, with level 1 not allowed below zero
+    const sub = 32, h = dt / sub;
+    for (let i = 0; i < sub; i++) {
+      const d2 = p.R2 - N2 / t2, d1 = -p.R1 - N1 / p.t1 + N2 / p.t21;
+      N2 = Math.max(0, N2 + h * d2); N1 = Math.max(0, N1 + h * d1);
+    }
+    simT += dt;
+    hist.push([simT, N1, N2]);
+    while (hist.length && hist[0][0] < simT - 20) hist.shift();
+    // balls: the same processes, one event at a time
+    const ev = (m) => poisson(m);
+    // R2: atoms injected from the left, climbing the R2 arrow (fading in), then landing on level 2.
+    for (let i = ev(p.R2 * dt); i > 0; i--) { const b = addBall(2, now); if (b) { b.path = [[60, Y2 + 80], [115, Y2 + 20], slotXY(2, b.s)]; b.dur = 0.8; b.fade = 0.35; } }
+    // R1: atoms leaving level 1 towards the left, falling along the R1 arrow, then fading out.
+    for (let i = ev(p.R1 * dt); i > 0; i--) { const b = takeBall(1); if (b) sprites.push({ kind: 'path', path: [slotXY(1, b.s), [115, Y1 + 20], [60, Y1 + 80]], color: C.atom, t0: now, dur: 0.8, late: true }); }
+    // Exact probabilities for a step dt: a level-2 atom decays with 1 - e^(-dt/t2), split between the two channels in proportion to their rates.
+    const q2 = 1 - Math.exp(-dt / t2), p21 = q2 * t2 / p.t21, p20 = q2 * t2 / p.t20, p10 = 1 - Math.exp(-dt / p.t1);
+    for (const b of lvl[2].slice()) {
+      const r = Math.random();
+      if (r >= p21 + p20) continue;
+      const i = lvl[2].indexOf(b); lvl[2].splice(i, 1); free[2].push(b.s); const xy = slotXY(2, b.s);
+      if (r < p21) {
+        // 2 -> 1: straight down into the nearest free place in level 1, same colour.
+        const nb = addBall(1, now, b.s % COLS);
+        if (nb) { nb.path = [xy, slotXY(1, nb.s)]; nb.dur = 0.45; }
+        sprites.push({ kind: 'flash', xy, color: C.t21, t0: now, dur: 0.35 });
+      } else {
+        // 2 -> others: straight down, turning light grey, fading out.
+        sprites.push({ kind: 'path', path: [xy, [xy[0], Y0 + 40]], color: C.gone, t0: now, dur: 0.6 });
+        sprites.push({ kind: 'flash', xy, color: C.t20, t0: now, dur: 0.35 });
+      }
+    }
+    for (const b of lvl[1].slice()) {
+      if (Math.random() >= p10) continue;
+      const i = lvl[1].indexOf(b); lvl[1].splice(i, 1); free[1].push(b.s); const xy = slotXY(1, b.s);
+      sprites.push({ kind: 'path', path: [xy, [xy[0], Y0 + 40]], color: C.gone, t0: now, dur: 0.5 });
+      sprites.push({ kind: 'flash', xy, color: C.t1, t0: now, dur: 0.35 });
+    }
+  }
+
+  const cv = $('atoms'), cx = cv.getContext('2d'), ch = $('chart'), chx = ch.getContext('2d');
+  function fit(c, w, hgt) { const r = Math.min(2, window.devicePixelRatio || 1); c.width = w * r; c.height = hgt * r; c.getContext('2d').setTransform(r, 0, 0, r, 0, 0); }
+  fit(cv, W, H); fit(ch, 900, 300);
+  const lerp = (a, b, u) => a + (b - a) * u, ease = (u) => 1 - Math.pow(1 - u, 3);
+  // A point a fraction u of the way along a polyline, by length.
+  function along(path, u) {
+    let L = 0; const seg = [];
+    for (let i = 1; i < path.length; i++) { const d = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]); seg.push(d); L += d; }
+    let s = u * L;
+    for (let i = 0; i < seg.length; i++) { if (s <= seg[i] || i === seg.length - 1) { const f = seg[i] ? Math.min(1, s / seg[i]) : 1; return [lerp(path[i][0], path[i + 1][0], f), lerp(path[i][1], path[i + 1][1], f)]; } s -= seg[i]; }
+    return path[path.length - 1];
+  }
+  function circle(x, y, r, fill) { cx.beginPath(); cx.arc(x, y, r, 0, 2 * Math.PI); cx.fillStyle = fill; cx.fill(); }
+  function arrow(x0, y0, x1, y1, color) {
+    cx.strokeStyle = color; cx.fillStyle = color; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(x0, y0); cx.lineTo(x1, y1); cx.stroke();
+    const a = Math.atan2(y1 - y0, x1 - x0); cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x1 - 14 * Math.cos(a - 0.4), y1 - 14 * Math.sin(a - 0.4)); cx.lineTo(x1 - 14 * Math.cos(a + 0.4), y1 - 14 * Math.sin(a + 0.4)); cx.closePath(); cx.fill();
+  }
+  function label(t, x, y, color, size) { cx.fillStyle = color; cx.font = (size || 22) + 'px "STIX Two Text", Georgia, serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(t, x, y); }
+  function drawAtoms() {
+    cx.clearRect(0, 0, W, H);
+    // levels
+    cx.strokeStyle = C.level; cx.lineWidth = 6;
+    cx.beginPath(); cx.moveTo(170, Y2); cx.lineTo(820, Y2); cx.moveTo(170, Y1); cx.lineTo(820, Y1); cx.stroke();
+    cx.setLineDash([8, 8]); cx.lineWidth = 2; cx.strokeStyle = C.dim; cx.beginPath(); cx.moveTo(170, Y0); cx.lineTo(820, Y0); cx.stroke(); cx.setLineDash([]);
+    label('2', 140, Y2, C.ink, 30); label('1', 140, Y1, C.ink, 30); label('lower levels', 495, Y0 + 22, C.dim, 18);
+    // process arrows, as on the slide
+    arrow(60, Y2 + 80, 115, Y2 + 20, C.r2); label('R₂', 52, Y2 + 104, C.r2, 24);
+    arrow(115, Y1 + 20, 60, Y1 + 80, C.r1); label('R₁', 52, Y1 + 104, C.r1, 24);
+    cx.setLineDash([6, 6]); cx.lineWidth = 3;
+    cx.strokeStyle = C.t21; cx.beginPath(); cx.moveTo(845, Y2 + 10); cx.lineTo(845, Y1 - 14); cx.stroke();
+    cx.strokeStyle = C.t20; cx.beginPath(); cx.moveTo(870, Y2 + 10); cx.lineTo(870, Y0 - 6); cx.stroke();
+    cx.strokeStyle = C.t1; cx.beginPath(); cx.moveTo(845, Y1 + 10); cx.lineTo(845, Y0 - 6); cx.stroke(); cx.setLineDash([]);
+    label('τ₂₁', 822, (Y2 + Y1) / 2, C.t21, 20); label('τ₂₀', 888, Y0 - 60, C.t20, 20); label('τ₁', 828, (Y1 + Y0) / 2, C.t1, 20);
+    // balls
+    for (const k of [2, 1]) for (const b of lvl[k]) {
+      let [x, y] = slotXY(k, b.s), a = 1;
+      if (b.path && !reduce) {
+        const u = Math.min(1, (now - b.born) / b.dur);
+        if (u < 1) { [x, y] = along(b.path, ease(u)); if (b.fade) a = Math.min(1, u / b.fade); }
+      }
+      cx.globalAlpha = a; circle(x, y, 7.5, C.atom); cx.globalAlpha = 1;
+    }
+    // events leaving or flashing
+    for (let i = sprites.length - 1; i >= 0; i--) {
+      const s = sprites[i], u = (now - s.t0) / s.dur;
+      if (u >= 1 || reduce) { sprites.splice(i, 1); continue; }
+      if (s.kind === 'flash') { cx.globalAlpha = 0.6 * (1 - u); circle(s.xy[0], s.xy[1], 8 + 18 * u, s.color); cx.globalAlpha = 1; }
+      else if (s.kind === 'path') { const q = along(s.path, ease(u)); cx.globalAlpha = s.late ? (u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4) : 1 - u; circle(q[0], q[1], 7.5, s.color); cx.globalAlpha = 1; }
+      else { const e = ease(u); cx.globalAlpha = 1 - u; circle(lerp(s.xy[0], s.to[0], e), lerp(s.xy[1], s.to[1], e), 7.5, s.color); cx.globalAlpha = 1; }
+    }
+  }
+  function drawChart(n0) {
+    const w = 900, h = 300, L = 60, R = 880, T = 20, B = 260;
+    chx.clearRect(0, 0, w, h);
+    const ymax = Math.max(10, n0 * 1.3, ...hist.map((r) => Math.max(r[1], r[2])) ) * 1.1, ymin = -Math.max(10, ...hist.map((r) => Math.max(0, r[1] - r[2]))) * 1.1;
+    const X = (t) => R - (simT - t) / 20 * (R - L), Y = (v) => B - (v - ymin) / (ymax - ymin) * (B - T);
+    chx.strokeStyle = C.grid; chx.lineWidth = 1; for (let i = 0; i <= 4; i++) { const y = T + (B - T) * i / 4; chx.beginPath(); chx.moveTo(L, y); chx.lineTo(R, y); chx.stroke(); }
+    chx.strokeStyle = C.dim; chx.lineWidth = 1.5; chx.beginPath(); chx.moveTo(L, Y(0)); chx.lineTo(R, Y(0)); chx.stroke();
+    chx.setLineDash([6, 6]); chx.strokeStyle = C.n; chx.beginPath(); chx.moveTo(L, Y(n0)); chx.lineTo(R, Y(n0)); chx.stroke(); chx.setLineDash([]);
+    const line = (idx, color) => { chx.strokeStyle = color; chx.lineWidth = 3; chx.beginPath(); hist.forEach((r, i) => { const v = idx === 3 ? r[2] - r[1] : r[idx]; const x = X(r[0]), y = Y(v); i ? chx.lineTo(x, y) : chx.moveTo(x, y); }); chx.stroke(); };
+    line(2, C.n2); line(1, C.n1); line(3, C.n);
+    chx.fillStyle = C.dim; chx.font = '16px Inter, system-ui, sans-serif'; chx.textAlign = 'right'; chx.textBaseline = 'middle';
+    chx.fillText(Math.round(ymax), L - 8, T); chx.fillText('0', L - 8, Y(0)); chx.fillText(Math.round(ymin), L - 8, B);
+    chx.textAlign = 'center'; chx.fillText('last 20 ms', (L + R) / 2, h - 16);
+  }
+
+  let last = performance.now();
+  function frame(t) {
+    const dtReal = Math.min(0.05, (t - last) / 1000); last = t;
+    if (running) { now += dtReal; step(dtReal); }
+    const { n0 } = labels();
+    $('n2o').textContent = N2.toFixed(1); $('n1o').textContent = N1.toFixed(1); $('no').textContent = (N2 - N1).toFixed(1);
+    drawAtoms(); drawChart(n0);
+    requestAnimationFrame(frame);
+  }
+  $('play').addEventListener('click', () => { running = !running; $('play').textContent = running ? 'Pause' : 'Play'; });
+  $('reset').addEventListener('click', () => {
+    N1 = 0; N2 = 0; hist.length = 0; sprites.length = 0;
+    for (const k of [1, 2]) { lvl[k].length = 0; free[k].length = 0; for (let i = CAP - 1; i >= 0; i--) free[k].push(i); }
+  });
+  const presets = {
+    fast1: { R2: 12, R1: 0, t21: 2, t20: 20, t1: 0.2 },
+    slow1: { R2: 12, R1: 0, t21: 2, t20: 20, t1: 5 },
+    dep: { R2: 6, R1: 8, t21: 2, t20: 20, t1: 2 },
+    off: { R2: 0, R1: 0, t21: 2, t20: 20, t1: 0.5 },
+  };
+  document.querySelectorAll('[data-p]').forEach((b) => b.addEventListener('click', () => {
+    const s = presets[b.dataset.p];
+    $('R2').value = s.R2; $('R1').value = s.R1; $('t21').value = Math.log10(s.t21); $('t20').value = Math.log10(s.t20); $('t1').value = Math.log10(s.t1);
+    labels();
+  }));
+  ['R2', 'R1', 't21', 't20', 't1', 'speed'].forEach((k) => $(k).addEventListener('input', labels));
+  labels();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

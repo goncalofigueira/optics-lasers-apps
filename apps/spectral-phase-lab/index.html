@@ -1,0 +1,386 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Spectral Phase Lab</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning tool, precise like a bench instrument
+   IDEA an optics bench: the frequency components you add, and the scope trace they make
+   PICTURE the live wave stack over the live pulse trace, filling the left column
+   COLOUR lab-paper ground, dark ink, cobalt for phase and shading, orange accent; spectral hues only on the waves
+   TYPE Inter Tight 700 + Inter
+   LAYOUT laptop: title row, figures left, controls right (340px); phone: title, figures, then controls */
+:root{color-scheme:light;--bg:#F6F3EC;--surf:#FFFDF8;--ink:#1B1F27;--soft:#5D6068;--rule:#DAD4C7;--main:#1F4E8C;--acc:#C8431F;--band:#1F4E8C;--L:46%}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#14161B;--surf:#1B1E25;--ink:#ECE9E2;--soft:#A4A6AD;--rule:#323640;--main:#8DB3EC;--acc:#FF8A66;--band:#8DB3EC;--L:64%}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#14161B;--surf:#1B1E25;--ink:#ECE9E2;--soft:#A4A6AD;--rule:#323640;--main:#8DB3EC;--acc:#FF8A66;--band:#8DB3EC;--L:64%}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(32px,4.4vw,46px)/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 8px}
+h2{font:700 22px/1.2 "Inter Tight",Inter,sans-serif;letter-spacing:-.01em;margin:0 0 10px}
+.lede{margin:0;max-width:68ch;color:var(--soft)}
+.lab{display:grid;gap:18px;grid-template-columns:minmax(0,1fr);margin-top:20px}
+@media(min-width:900px){.lab{grid-template-columns:minmax(0,1fr) 340px}}
+.panel{background:var(--surf);border:1px solid var(--rule);border-radius:10px;padding:14px 16px}
+.fig{position:relative}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+#fw{height:clamp(300px,46vh,430px)}
+#fp{height:230px}
+#fs{height:150px;margin-bottom:6px}
+.cap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;align-items:baseline;font-size:14px;color:var(--soft);margin:2px 0 8px}
+.cap b{color:var(--ink);font-weight:600;font-size:15px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px}
+.legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.legend svg{width:14px;height:14px}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin-top:12px;border-top:1px solid var(--rule);padding-top:12px}
+.read div{display:flex;flex-direction:column}
+.read small{font-size:13px;color:var(--soft)}
+.read strong{font:700 24px/1.15 "Inter Tight",Inter,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.formula{font-size:15px;margin:10px 0 0;overflow-wrap:anywhere}
+.formula .t{color:var(--main);font-weight:600}
+.ctl{margin:12px 0}
+.ctl label{display:flex;justify-content:space-between;gap:10px;font-size:15px;font-weight:500}
+.ctl label .v{font-variant-numeric:tabular-nums;color:var(--main);white-space:nowrap}
+.hint{font-size:13px;color:var(--soft);margin:2px 0 0}
+input[type=range]{width:100%;height:30px;accent-color:var(--main);margin:2px 0 0}
+.seg{display:flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin-top:6px}
+.seg button{flex:1;min-height:38px;border:0;background:transparent;color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed=true]{background:var(--main);color:var(--surf)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips button,.btn{min-height:36px;padding:0 12px;border:1px solid var(--rule);border-radius:18px;background:var(--surf);color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer}
+.chips button:hover,.btn:hover{border-color:var(--main)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.check{display:flex;gap:8px;align-items:center;font-size:15px;margin-top:12px}
+.check input{width:18px;height:18px;accent-color:var(--main)}
+#status{font-size:14px;margin:10px 0 0;padding:10px 12px;border-radius:8px;border:1px solid var(--acc);color:var(--ink)}
+.group{border-top:1px solid var(--rule);margin-top:14px;padding-top:4px}
+.group>p{margin:10px 0 0;font-size:13px;color:var(--soft)}
+.try{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 28px;margin:0;padding:0;list-style:none}
+.try li{border-top:2px solid var(--main);padding-top:8px}
+.try b{display:block;font-weight:600}
+.note{font-size:14px;color:var(--soft);max-width:80ch;margin-top:18px}
+.ws{margin-top:28px;display:grid;gap:10px}
+.ws>p{margin:0 0 6px;max-width:80ch;color:var(--soft)}
+.ws details{background:var(--surf);border:1px solid var(--rule);border-radius:10px;padding:0 16px}
+.ws summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.ws details[open]>summary{border-bottom:1px solid var(--rule);margin-bottom:8px}
+.ws ol{margin:0 0 14px;padding-left:1.4rem;max-width:84ch}
+.ws li{margin:8px 0}
+.ws details details{border-radius:8px;padding:0 12px;margin:6px 0 4px;background:color-mix(in srgb,var(--main) 5%,var(--surf))}
+.ws details details summary{font-weight:500;font-size:14px;min-height:36px;color:var(--main)}
+.ws details details p{margin:0 0 10px;font-size:15px}
+.ws .tw{overflow-x:auto;margin:6px 0 4px}
+.ws table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.ws th,.ws td{border:1px solid var(--rule);padding:4px 10px;text-align:center;min-width:3.2em}
+.ws th{font-weight:600;background:color-mix(in srgb,var(--main) 6%,var(--surf))}
+.ws .goal{margin:4px 0 10px;font-size:15px;color:var(--soft)}
+</style>
+
+<div class="band"><div class="wrap">
+  <h1>Spectral phase lab</h1>
+  <p class="lede">Each coloured line is one frequency component ω<sub>n</sub> of a pulse. Give them a spectral phase ψ(ω) and watch where they add up: the trace below is their sum, coloured by its instantaneous frequency.</p>
+
+  <div class="lab">
+    <div class="panel">
+      <div class="cap"><b>Frequency components, time domain</b>
+        <span class="legend">
+          <span><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>crest at t = 0 (transform-limited)</span>
+          <span><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="4.5" fill="currentColor"/></svg>same crest now</span>
+          <span><svg viewBox="0 0 14 14"><rect x="1" y="1" width="12" height="12" fill="var(--band)" opacity=".3"/></svg>constructive interference</span>
+        </span>
+      </div>
+      <div class="fig" id="fw"><canvas id="cw" aria-label="Stacked frequency components"></canvas></div>
+      <div class="cap" style="margin-top:12px"><b id="ptitle">Pulse intensity I(t) / I<sub>TL</sub></b><span>dashed: transform-limited pulse</span></div>
+      <div class="fig" id="fp"><canvas id="cp" aria-label="Resulting pulse"></canvas></div>
+      <div class="read">
+        <div><small>Peak / transform limit</small><strong id="rPeak">100%</strong></div>
+        <div><small>Duration FWHM (× TL)</small><strong id="rDur">8.5 (1.00×)</strong></div>
+        <div><small>Pulse centroid t̄</small><strong id="rCen">0.0</strong></div>
+        <div><small>Group delay at ω₀, −dψ/dω</small><strong id="rGd">0.0</strong></div>
+      </div>
+      <p class="formula" id="formula"></p>
+    </div>
+
+    <div class="panel" id="controls">
+      <div class="cap"><b>Spectrum S(ω) and phase ψ(ω)</b></div>
+      <div class="fig" id="fs"><canvas id="cs" aria-label="Spectral intensity bars and spectral phase curve"></canvas></div>
+
+      <div class="ctl"><label for="N">Number of waves <span class="v" id="Nv">8</span></label>
+        <input type="range" id="N" min="3" max="12" step="1" value="8"></div>
+      <div class="ctl"><label for="w0">Central frequency ω₀ <span class="v" id="w0v">1.00</span></label>
+        <input type="range" id="w0" min="0.9" max="1.6" step="0.01" value="1"></div>
+      <div class="ctl"><label>Spectral amplitudes</label>
+        <div class="seg" id="amp"><button data-v="gauss" aria-pressed="true">Gaussian</button><button data-v="flat" aria-pressed="false">Equal</button></div></div>
+
+      <div class="group">
+        <p>ψ(ω) = ψ₀ + ψ₁(ω−ω₀) + ½ψ₂(ω−ω₀)² + ⅙ψ₃(ω−ω₀)³</p>
+        <div class="ctl"><label for="p0">Constant ψ₀ <span class="v" id="p0v">0</span></label>
+          <input type="range" id="p0" min="-12.55" max="12.55" step="0.05" value="0"></div>
+        <div class="ctl"><label for="p1">Linear ψ₁ <span class="v" id="p1v">0</span></label>
+          <input type="range" id="p1" min="-12" max="12" step="0.5" value="0"></div>
+        <div class="ctl"><label for="p2">Quadratic ψ₂ <span class="v" id="p2v">0</span></label>
+          <input type="range" id="p2" min="-80" max="80" step="1" value="0"></div>
+        <div class="ctl"><label for="p3">Cubic ψ₃ <span class="v" id="p3v">0</span></label>
+          <input type="range" id="p3" min="-1000" max="1000" step="20" value="0"></div>
+        <div class="chips" id="presets">
+          <button data-p="tl">Transform-limited</button><button data-p="delay">Delay</button>
+          <button data-p="up">Up-chirp</button><button data-p="down">Down-chirp</button>
+          <button data-p="cubic">Cubic</button><button data-p="cep">ψ₀ = π/2</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="ctl"><label>Bottom trace</label>
+          <div class="seg" id="view"><button data-v="I" aria-pressed="true">Intensity</button><button data-v="F" aria-pressed="false">Field Re U(t)</button></div></div>
+        <label class="check"><input type="checkbox" id="wide"> Wide window: show repetition at 2π/δω</label>
+        <div class="row"><button class="btn acc" id="mystery">Mystery dispersion</button><button class="btn" id="reset">Reset all</button></div>
+        <p id="status" hidden></p>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>How to use it</h2>
+  <ul class="try" style="margin-bottom:28px">
+    <li><b>Set up the spectrum</b>Choose the number of waves N, the central frequency ω₀ and whether the amplitudes are Gaussian or equal. The bars in the spectrum panel show S(ω).</li>
+    <li><b>Add a spectral phase</b>Move one or more of the ψ₀ to ψ₃ sliders, or press a preset. The blue curve in the spectrum panel shows ψ(ω), and the waves glide to their new phases.</li>
+    <li><b>Read the result</b>Compare the pulse with the dashed transform-limited one, and use the readouts for peak, duration, centroid and group delay. Durations are in the units of the time axis.</li>
+    <li><b>Change the view</b>Switch the bottom trace between intensity and field, or tick the wide window to see the pulse repeat. Reset all returns to N = 8 and a flat phase.</li>
+  </ul>
+  <h2>Experiments to try</h2>
+  <ul class="try">
+    <li><b>Linear phase moves the envelope</b>Set ψ₁ = −8. The pulse moves to t = +8 with the same peak and width, but the dots do not line up: the envelope moves by the group delay while the carrier at ω₀ stays put. Now set ψ₀ = ψ₁ω₀ = −8 rad: the dots line up and you have the full shift f(t − t′) ↔ F(ω)e<sup>−iωt′</sup>.</li>
+    <li><b>Quadratic phase stretches and chirps it</b>Try ψ₂ = ±50. The peak drops, the pulse lengthens, and the colours sort: ψ₂ &lt; 0 puts blue last (up-chirp), ψ₂ &gt; 0 puts blue first.</li>
+    <li><b>Cubic phase makes it asymmetric</b>Set ψ₃ = 600. Satellite pulses appear on one side only; flipping the sign moves them to the other side.</li>
+    <li><b>Constant phase moves only the carrier</b>Switch to the field view and change ψ₀. The oscillations slide under a fixed envelope, and the intensity does not change.</li>
+    <li><b>Central frequency is a translation</b>Change ω₀. The colours shift but the envelope stays: f(t)e<sup>iω₀t</sup> ↔ F(ω − ω₀).</li>
+    <li><b>More waves, shorter pulse</b>Raise the number of waves with a flat phase. The bandwidth grows and the pulse narrows, as in mode locking. With chirp, adding waves can make it longer.</li>
+    <li><b>Discrete spectrum, periodic pulses</b>Tick the wide window. Equally spaced frequencies repeat every 2π/δω ≈ 63: a mode-locked pulse train.</li>
+    <li><b>Recompress a mystery pulse</b>Mystery dispersion adds hidden ψ₂ and ψ₃. Cancel them with the sliders until the peak is back above 95%, as a CPA compressor does.</li>
+  </ul>
+
+  <section class="ws" aria-labelledby="wsTitle">
+    <h2 id="wsTitle">Worksheet</h2>
+    <p>About 45 minutes. Press <b>Reset all</b> at the start of each part and write down your answers. By the end you should be able to relate bandwidth to the shortest pulse, predict what a constant, linear, quadratic and cubic spectral phase does, tell an up-chirp from a down-chirp by the sign of ψ₂, and explain why equally spaced frequencies give a pulse train.</p>
+
+    <details>
+      <summary>Part A · The transform-limited pulse and the number of waves</summary>
+      <p class="goal">With a flat spectral phase all components are in phase at t = 0: the shortest pulse the spectrum allows.</p>
+      <ol>
+        <li>Press Reset all (N = 8, Gaussian amplitudes, ψ = 0). Why do the hollow circles and the filled dots coincide? Where is the pulse, and why there?</li>
+        <li>Change N and read the pulse duration (FWHM) for each value.
+          <div class="tw"><table><tr><th>N</th><th>Bandwidth (N − 1)δω</th><th>FWHM τ</th><th>τ × (N − 1)δω</th></tr>
+            <tr><td>4</td><td>0.3</td><td></td><td></td></tr><tr><td>6</td><td>0.5</td><td></td><td></td></tr><tr><td>8</td><td>0.7</td><td></td><td></td></tr><tr><td>10</td><td>0.9</td><td></td><td></td></tr><tr><td>12</td><td>1.1</td><td></td><td></td></tr></table></div></li>
+        <li>What does the last column tell you? Which relation from the lecture does it illustrate?
+          <details><summary>Hint</summary><p>If the product stays roughly constant, the duration is inversely proportional to the bandwidth.</p></details></li>
+        <li>Switch to Equal amplitudes with N = 8. Is the pulse shorter or longer than with Gaussian amplitudes? What appears beside the main pulse, and why does a sharp-edged spectrum produce it?
+          <details><summary>Hint</summary><p>Think of the Fourier transform of a rectangle.</p></details></li>
+        <li>Compare with mode locking, where τ ≈ T<sub>F</sub>/M. What plays the role of the number of modes M here?</li>
+      </ol>
+    </details>
+
+    <details>
+      <summary>Part B · Linear spectral phase: time translation</summary>
+      <p class="goal">A linear spectral phase moves the envelope without changing its shape. As in Saleh, the linear term is ψ₁(ω − ω₀). Shift theorem: f(t − t′) ↔ F(ω) e<sup>−iωt′</sup>.</p>
+      <ol>
+        <li>Set ψ₁ = −8. Where is the pulse now? Did the peak or the duration change?</li>
+        <li>Read the group delay −dψ/dω at ω₀. What delay t′ corresponds to ψ₁ = −8? Does it match the centroid?</li>
+        <li>Before moving the slider, predict where the pulse goes for ψ₁ = +5. Then check.</li>
+        <li>Go back to ψ₁ = −8 and look at the filled dots: they do not line up. Switch the bottom trace to Field. Does the carrier move with the envelope? Explain using the phase delay −ψ<sub>n</sub>/ω<sub>n</sub> of each wave and the group delay −dψ/dω.
+          <details><summary>Hint</summary><p>The wave at ω₀ has ψ = 0 here, so its phase delay is zero, while the group delay is the same for every frequency.</p></details></li>
+        <li>The theorem above moves the envelope and the carrier together. Show that ψ₁ω = ψ₁(ω − ω₀) + ψ₁ω₀, and set ψ₀ to the value that recovers the full shift. What happens to the dots and to the field?</li>
+        <li>Look at the spectrum panel. Did S(ω) change? Can a spectrometer alone measure the pulse duration?</li>
+      </ol>
+    </details>
+
+    <details>
+      <summary>Part C · Quadratic spectral phase: broadening and chirp</summary>
+      <p class="goal">A quadratic spectral phase gives each frequency a different arrival time, so the pulse stretches and becomes chirped.</p>
+      <ol>
+        <li>With N = 8, set each value of ψ₂ and complete the table. For the colour order, note which colour arrives first and which last in the bottom trace.
+          <div class="tw"><table><tr><th>ψ₂</th><th>Peak / TL</th><th>FWHM / TL</th><th>Peak × FWHM ratio</th><th>Colours, early → late</th><th>Up or down?</th></tr>
+            <tr><td>−50</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>−20</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>0</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>+20</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>+50</td><td></td><td></td><td></td><td></td><td></td></tr></table></div></li>
+        <li>The product in the fourth column stays close to 1. Why?
+          <details><summary>Hint</summary><p>The spectral amplitudes do not change. What does Parseval's theorem say about the pulse energy?</p></details></li>
+        <li>Does the sign of ψ₂ change the intensity profile? What does it change?</li>
+        <li>Explain the sign using the group delay of each frequency, τ<sub>g</sub>(ω) = −dψ/dω = −ψ₂(ω − ω₀).</li>
+        <li>Keep ψ₂ = +50 and change N from 4 to 12. How does the duration change? Why are broadband (shorter) pulses more sensitive to dispersion? What does this mean for a CPA stretcher?</li>
+        <li>Switch the bottom trace to Field with ψ₂ = −50. Describe how the period of the oscillations changes across the pulse.</li>
+      </ol>
+    </details>
+
+    <details>
+      <summary>Part D · Cubic phase, constant phase and central frequency</summary>
+      <p class="goal">Higher-order phase distorts the shape; a constant phase and a shift of ω₀ leave the envelope untouched.</p>
+      <ol>
+        <li>Set ψ₃ = +600. Is the pulse symmetric? On which side do the satellite pulses appear?</li>
+        <li>Set ψ₃ = −600. What changes? Use τ<sub>g</sub> = −½ψ₃(ω − ω₀)² to explain why the high and low frequencies end up on the same side.
+          <details><summary>Hint</summary><p>(ω − ω₀)² has the same sign above and below ω₀.</p></details></li>
+        <li>With ψ₃ = +600, try to restore the transform-limited pulse using only ψ₂. Can you? Why not?</li>
+        <li>Switch to the Field view and move ψ₀ from 0 to π. What moves, and what stays fixed? Does the intensity change?</li>
+        <li>Why does ψ₀ matter for a pulse only a few optical cycles long, but hardly at all for a 10 ps pulse?</li>
+        <li>Change ω₀ from 1.0 to 1.4. What happens to the colours, the envelope and the duration? Which Fourier property is this: f(t) e<sup>iω₀t</sup> ↔ F(ω − ω₀)?</li>
+      </ol>
+    </details>
+
+    <details>
+      <summary>Part E · Pulse trains and the recompression challenge</summary>
+      <p class="goal">Equally spaced frequencies always give a periodic train, and a known spectral phase can be cancelled by its opposite.</p>
+      <ol>
+        <li>Reset, then tick Wide window. Measure the time between consecutive pulses and compare it with 2π/δω.</li>
+        <li>In a mode-locked laser the modes are spaced by ν<sub>F</sub> = c/2d. What is the pulse period for a cavity with d = 1.5 m? Which quantity in the simulator plays the role of ν<sub>F</sub>?</li>
+        <li>Add ψ₂ = +50 in the wide window. Does the period change? Does each pulse in the train change?</li>
+        <li>Press Mystery dispersion: hidden values of ψ₂ and ψ₃ are added. Use the ψ₂ and ψ₃ sliders to bring the peak back above 95% of the transform limit, and record the hidden values and your settings.
+          <div class="tw"><table><tr><th></th><th>ψ₂</th><th>ψ₃</th><th>Final peak / TL</th></tr>
+            <tr><td>Hidden (revealed when solved)</td><td></td><td></td><td></td></tr><tr><td>Your setting</td><td></td><td></td><td></td></tr></table></div>
+          <details><summary>Hint</summary><p>Fix ψ₂ first, watching the duration readout, then use ψ₃ to remove the satellites.</p></details></li>
+        <li>How are your settings related to the hidden values? Explain in terms of the total spectral phase.</li>
+        <li>Can ψ₁ help you raise the peak? Why or why not?</li>
+        <li>Relate this to the compressor in a chirped pulse amplification (CPA) system: what must the compressor do to the phase added by the stretcher and the amplifier?</li>
+      </ol>
+    </details>
+  </section>
+
+  <p class="note">Convention as in Saleh &amp; Teich: U(t) = Σ a<sub>n</sub> exp[i(ω<sub>n</sub>t + ψ<sub>n</sub>)], with the spectral phase expanded about ω₀ and spacing δω = 0.1. Units are arbitrary (ω₀ = 1 by default, t in units of 1/ω). The dots mark each wave's phase delay −ψ<sub>n</sub>/ω<sub>n</sub>; the pulse itself forms where neighbouring waves agree, at the group delay −dψ/dω.</p>
+</div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const dw=0.1,SUBS='₀₁₂₃₄₅₆₇₈₉',sub=n=>String(n).split('').map(c=>SUBS[+c]).join('');
+const S={N:8,amp:'gauss',view:'I',wide:false};
+const keys=['w0','p0','p1','p2','p3','h2','h3'];
+const Tg={w0:1,p0:0,p1:0,p2:0,p3:0,h2:0,h3:0};
+const C=Object.assign({},Tg);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const col={};
+let mystery=false,solved=false;
+
+function readCol(){const cs=getComputedStyle(document.documentElement);['bg','surf','ink','soft','rule','main','acc','band','L'].forEach(k=>{col[k]=cs.getPropertyValue('--'+k).trim()})}
+function hue(w){const f=Math.max(0,Math.min(1,(w-0.62)/0.76));return 'hsl('+Math.round(f*275)+' 82% '+col.L+')'}
+
+function comps(st){const N=S.N,out=[];for(let n=0;n<N;n++){const d=(n-(N-1)/2)*dw,w=st.w0+d;const a=S.amp==='gauss'?Math.exp(-1.4*(d/(N*dw/2))**2):1;const psi=st.p0+st.p1*d+(st.p2+st.h2)*d*d/2+(st.p3+st.h3)*d**3/6;out.push({w,a,psi,d})}return out}
+function fld(cs,t){let re=0,im=0,dre=0,dim=0;for(const c of cs){const ph=c.w*t+c.psi,co=Math.cos(ph),si=Math.sin(ph);re+=c.a*co;im+=c.a*si;dre-=c.a*c.w*si;dim+=c.a*c.w*co}const I=re*re+im*im;return {re,I,wi:I>1e-12?(re*dim-im*dre)/I:0}}
+const sumA=cs=>cs.reduce((s,c)=>s+c.a,0);
+
+function prep(cv){const r=cv.parentElement.getBoundingClientRect(),dpr=devicePixelRatio||1;const W=Math.max(10,r.width),H=Math.max(10,r.height);const pw=Math.round(W*dpr),ph=Math.round(H*dpr);if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph}const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);return {g,W,H}}
+
+function drawWaves(cs,T){
+  const {g,W,H}=prep($('cw'));const L=44,R=10,Tp=8,B=8,PW=W-L-R;
+  const X=t=>L+(t+T)/(2*T)*PW,tx=x=>-T+(x-L)/PW*2*T;
+  const N=cs.length,rh=(H-Tp-B)/N,A0=sumA(cs);
+  g.fillStyle=col.band;
+  for(let x=L;x<W-R;x+=2){const f=fld(cs,tx(x));g.globalAlpha=Math.min(1,f.I/(A0*A0))*0.3;g.fillRect(x,Tp,2.2,H-Tp-B)}
+  g.globalAlpha=1;g.strokeStyle=col.soft;g.lineWidth=1;g.setLineDash([4,4]);g.beginPath();g.moveTo(X(0),Tp);g.lineTo(X(0),H-B);g.stroke();g.setLineDash([]);
+  g.save();g.beginPath();g.rect(L,0,PW,H);g.clip();
+  const pts=[];
+  cs.forEach((c,n)=>{const yc=Tp+rh*(n+.5),A=Math.max(0.2,c.a)*rh*0.42;g.strokeStyle=hue(c.w);g.lineWidth=2;g.beginPath();
+    for(let x=L;x<=W-R+1;x+=1.5){const y=yc-A*Math.cos(c.w*tx(x)+c.psi);x===L?g.moveTo(x,y):g.lineTo(x,y)}g.stroke();
+    pts.push({x:X(-c.psi/c.w),y:yc-A,x0:X(0)})});
+  g.strokeStyle=col.soft;g.lineWidth=1.5;pts.forEach(p=>{g.beginPath();g.arc(p.x0,p.y,4.5,0,7);g.stroke()});
+  g.strokeStyle=col.ink;g.lineWidth=1.3;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.stroke();
+  g.fillStyle=col.ink;pts.forEach(p=>{g.beginPath();g.arc(p.x,p.y,4.5,0,7);g.fill()});
+  g.restore();
+  g.fillStyle=col.ink;g.font='15px Inter, system-ui, sans-serif';g.textAlign='right';g.textBaseline='middle';
+  cs.forEach((c,n)=>g.fillText('ω'+sub(n+1),L-8,Tp+rh*(n+.5)));
+}
+
+function drawPulse(cs,tl,T){
+  const {g,W,H}=prep($('cp'));const L=44,R=10,Tp=10,B=26,PW=W-L-R,PH=H-Tp-B;
+  const X=t=>L+(t+T)/(2*T)*PW,tx=x=>-T+(x-L)/PW*2*T,A0=sumA(cs),base=Tp+PH;
+  g.strokeStyle=col.rule;g.lineWidth=1;g.beginPath();g.moveTo(L,base);g.lineTo(W-R,base);g.stroke();
+  const step=T>40?20:8;g.fillStyle=col.soft;g.font='13px Inter, system-ui, sans-serif';g.textAlign='center';g.textBaseline='top';
+  for(let t=-Math.floor(T/step)*step;t<=T;t+=step){g.fillRect(X(t),base,1,5);g.fillText(String(t),X(t),base+7)}
+  g.textAlign='left';g.fillText('t',W-R-8,base+7);
+  if(S.view==='I'){
+    g.strokeStyle=col.soft;g.lineWidth=1.5;g.setLineDash([5,4]);g.beginPath();
+    for(let x=L;x<=W-R;x+=1){const y=base-fld(tl,tx(x)).I/(A0*A0)*PH*0.96;x===L?g.moveTo(x,y):g.lineTo(x,y)}g.stroke();g.setLineDash([]);
+    const ys=[];for(let x=L;x<=W-R;x+=1){const f=fld(cs,tx(x)),v=f.I/(A0*A0),y=base-v*PH*0.96;ys.push([x,y]);if(v>0.004){g.fillStyle=hue(f.wi);g.globalAlpha=0.9;g.fillRect(x,y,1.2,base-y)}}
+    g.globalAlpha=1;g.strokeStyle=col.ink;g.lineWidth=1.6;g.beginPath();ys.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();
+  }else{
+    const mid=Tp+PH/2,h=PH/2*0.95;g.strokeStyle=col.rule;g.beginPath();g.moveTo(L,mid);g.lineTo(W-R,mid);g.stroke();
+    g.strokeStyle=col.soft;g.lineWidth=1.3;g.setLineDash([5,4]);
+    for(const s of [1,-1]){g.beginPath();for(let x=L;x<=W-R;x+=1){const y=mid-s*Math.sqrt(fld(cs,tx(x)).I)/A0*h;x===L?g.moveTo(x,y):g.lineTo(x,y)}g.stroke()}
+    g.setLineDash([]);g.lineWidth=2;let px=L,py=null;
+    for(let x=L;x<=W-R;x+=1){const f=fld(cs,tx(x)),y=mid-f.re/A0*h;if(py!==null){g.strokeStyle=f.I/(A0*A0)>0.004?hue(f.wi):col.soft;g.beginPath();g.moveTo(px,py);g.lineTo(x,y);g.stroke()}px=x;py=y}
+  }
+}
+
+function drawSpec(cs){
+  const {g,W,H}=prep($('cs'));const L=34,R=34,Tp=10,B=22,PW=W-L-R,PH=H-Tp-B;
+  const wa=0.3,wb=2.2,X=w=>L+(w-wa)/(wb-wa)*PW,base=Tp+PH,mid=Tp+PH/2;
+  g.strokeStyle=col.rule;g.lineWidth=1;g.beginPath();g.moveTo(L,base);g.lineTo(W-R,base);g.stroke();
+  g.fillStyle=col.soft;g.font='13px Inter, system-ui, sans-serif';g.textAlign='center';g.textBaseline='top';
+  [0.5,1,1.5,2].forEach(w=>{g.fillRect(X(w),base,1,4);g.fillText(String(w),X(w),base+6)});g.textAlign='left';g.fillText('ω',W-R+6,base+6);
+  const bw=Math.max(3,(X(dw)-X(0))*0.6);
+  cs.forEach(c=>{g.fillStyle=hue(c.w);g.globalAlpha=0.85;const h=c.a*c.a*PH*0.9;g.fillRect(X(c.w)-bw/2,base-h,bw,h)});g.globalAlpha=1;
+  const lo=cs[0].w-0.05,hi=cs[cs.length-1].w+0.05,st={...C},f=w=>{const d=w-st.w0;return st.p0+st.p1*d+(st.p2+st.h2)*d*d/2+(st.p3+st.h3)*d**3/6};
+  let m=Math.PI;for(let w=lo;w<=hi;w+=0.01)m=Math.max(m,Math.abs(f(w)));
+  const Y=p=>mid-p/m*(PH/2-4);
+  g.strokeStyle=col.rule;g.setLineDash([3,4]);g.beginPath();g.moveTo(L,mid);g.lineTo(W-R,mid);g.stroke();g.setLineDash([]);
+  g.strokeStyle=col.main;g.lineWidth=2;g.beginPath();for(let w=lo;w<=hi;w+=0.005){const x=X(w),y=Y(f(w));w===lo?g.moveTo(x,y):g.lineTo(x,y)}g.stroke();
+  g.fillStyle=col.main;cs.forEach(c=>{g.beginPath();g.arc(X(c.w),Y(c.psi),3.5,0,7);g.fill()});
+  g.textAlign='right';g.textBaseline='middle';g.fillText('+'+m.toFixed(m<10?1:0),L-4,Tp+4);g.fillText('−'+m.toFixed(m<10?1:0),L-4,base-4);g.fillText('ψ',L-4,mid);
+}
+
+function stats(cs,tl){
+  const P=Math.PI/dw,M=1400,A0=sumA(cs);let pk=0,num=0,den=0;const ts=[],I=[],It=[];
+  for(let k=0;k<=M;k++){const t=-P+2*P*k/M,v=fld(cs,t).I/(A0*A0);ts.push(t);I.push(v);It.push(fld(tl,t).I/(A0*A0));pk=Math.max(pk,v);num+=t*v;den+=v}
+  const fw=a=>{const m=Math.max(...a);let i=a.findIndex(v=>v>=m/2),j=a.length-1;while(j>0&&a[j]<m/2)j--;return ts[j]-ts[i]};
+  return {pk,dur:fw(I)/fw(It),fwA:fw(I),cen:num/den};
+}
+
+const fmt=(v,d)=>(v<0?'−':'')+Math.abs(v).toFixed(d);
+function formula(){
+  const t=[];const st=Tg;
+  if(st.p0)t.push('<span class="t">'+fmt(st.p0,2)+'</span>');
+  if(st.p1)t.push('<span class="t">'+fmt(st.p1,1)+'</span>(ω−ω₀)');
+  if(st.p2)t.push('½(<span class="t">'+fmt(st.p2,0)+'</span>)(ω−ω₀)²');
+  if(st.p3)t.push('⅙(<span class="t">'+fmt(st.p3,0)+'</span>)(ω−ω₀)³');
+  $('formula').innerHTML='Your phase: ψ(ω) = '+(t.length?t.join(' + '):'0')+(mystery?' + hidden dispersion':'');
+}
+
+function draw(){
+  const cs=comps(C),tl=comps({w0:C.w0,p0:0,p1:0,p2:0,p3:0,h2:0,h3:0}),T=S.wide?2*Math.PI/dw*1.1:24;
+  drawWaves(cs,T);drawPulse(cs,tl,T);drawSpec(cs);
+  const s=stats(cs,tl);
+  $('rPeak').textContent=Math.round(s.pk*100)+'%';$('rDur').textContent=s.fwA.toFixed(1)+' ('+s.dur.toFixed(2)+'×)';
+  $('rCen').textContent=fmt(Math.abs(s.cen)<0.05?0:s.cen,1);$('rGd').textContent=fmt(Math.abs(C.p1)<0.05?0:-C.p1,1);
+  if(mystery&&!raf){const st=$('status');
+    if(s.pk>=0.95){solved=true;st.textContent='Recompressed to '+Math.round(s.pk*100)+'%. Hidden dispersion was ψ₂ = '+fmt(Tg.h2,0)+', ψ₃ = '+fmt(Tg.h3,0)+'; you set ψ₂ = '+fmt(Tg.p2,0)+', ψ₃ = '+fmt(Tg.p3,0)+'.'}
+    else if(!solved)st.textContent='Hidden ψ₂ and ψ₃ have been added. Use the quadratic and cubic sliders to recompress: peak is '+Math.round(s.pk*100)+'% of the transform limit; reach 95%.'}
+}
+
+let raf=0;
+function kick(){if(!raf)raf=requestAnimationFrame(tick)}
+function tick(){raf=0;let moving=false;for(const k of keys){const d=Tg[k]-C[k];if(!reduce&&Math.abs(d)>1e-3*(Math.abs(Tg[k])+1)){C[k]+=d*0.16;moving=true}else C[k]=Tg[k]}
+  if(moving){draw();kick()}else draw()}
+
+const labels={w0:v=>v.toFixed(2),p0:v=>fmt(v,2)+' rad',p1:v=>fmt(v,1),p2:v=>fmt(v,0),p3:v=>fmt(v,0)};
+function syncUI(){['w0','p0','p1','p2','p3'].forEach(k=>{$(k).value=Tg[k];$(k+'v').textContent=labels[k](Tg[k])});$('N').value=S.N;$('Nv').textContent=S.N;formula()}
+['w0','p0','p1','p2','p3'].forEach(k=>$(k).addEventListener('input',e=>{let v=parseFloat(e.target.value);if(k==='p0'&&Math.abs(v)<0.01)v=0;Tg[k]=v;$(k+'v').textContent=labels[k](v);formula();kick()}));
+$('N').addEventListener('input',e=>{S.N=+e.target.value;$('Nv').textContent=S.N;kick()});
+function seg(id,key){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(id==='view')$('ptitle').innerHTML=S.view==='I'?'Pulse intensity I(t) / I<sub>TL</sub>':'Field Re U(t), coloured by instantaneous frequency';kick()})}
+seg('amp','amp');seg('view','view');
+$('wide').addEventListener('change',e=>{S.wide=e.target.checked;kick()});
+const P={tl:{},delay:{p1:-8},up:{p2:-50},down:{p2:50},cubic:{p3:600},cep:{p0:Math.PI/2}};
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;Object.assign(Tg,{p0:0,p1:0,p2:0,p3:0},P[b.dataset.p]);if(b.dataset.p==='cep'){S.view='F';$('view').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v==='F'));$('ptitle').textContent='Field Re U(t), coloured by instantaneous frequency'}syncUI();kick()});
+const rnd=(a,b)=>a+Math.random()*(b-a),sgn=()=>Math.random()<.5?-1:1;
+$('mystery').addEventListener('click',()=>{Object.assign(Tg,{p0:0,p1:0,p2:0,p3:0,h2:sgn()*Math.round(rnd(30,60)),h3:sgn()*Math.round(rnd(15,35))*20});mystery=true;solved=false;$('status').hidden=false;syncUI();kick()});
+$('reset').addEventListener('click',()=>{Object.assign(Tg,{w0:1,p0:0,p1:0,p2:0,p3:0,h2:0,h3:0});S.N=8;mystery=false;solved=false;$('status').hidden=true;syncUI();kick()});
+
+readCol();syncUI();
+const ro=new ResizeObserver(()=>draw());['fw','fp','fs'].forEach(id=>ro.observe($(id)));
+const mo=new MutationObserver(()=>{readCol();draw()});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{readCol();draw()});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+draw();
+}
+</script>
+
+</body></html>

@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prism Bench</title>
+<meta name="description" content="An interactive optics simulator of light dispersion in a glass prism. Rotate the prism on a turntable, change its apex angle, material and light source, and watch white light or lamp lines split into a spectrum on a screen. Live charts show refractive index and dispersion versus wavelength from Sellmeier data, and deviation versus incidence angle with minimum deviation. Includes an imaginary high-dispersion glass for comparison. Similar to a spectrometer or prism lab bench.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning tool, precise like lab equipment
+   IDEA a prism spectrometer bench in a darkened lab: rotating turntable, glass prism, projection screen
+   PICTURE the live ray-traced bench, large, with the spectrum landing on the screen
+   COLOUR white or near-black page, graphite bench, signal red-orange accent; spectral colours are data
+   TYPE Barlow Condensed for titles and scale numbers, Barlow for text
+   LAYOUT laptop: bench left, controls and readouts right, three charts below; phone: title, bench, controls, charts */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111214);--ink:light-dark(#141518,#ecebe8);--mute:light-dark(#5d5f66,#a3a29d);--rule:light-dark(#e1e0dc,#2c2d31);--panel:light-dark(#f4f3f0,#1a1b1e);--acc:light-dark(#d23a1d,#ff6a4a);--vis:light-dark(#f7f4ec,#17181b);--hatch:light-dark(#efeeea,#202125)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1320px;margin:0 auto}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 24px;padding-bottom:14px}
+.top h1{font-size:clamp(34px,5vw,48px);font-weight:600}
+.top p{margin:0;color:var(--mute);max-width:62ch}
+</style>
+<header class="band top">
+<h1>Prism Bench</h1>
+<p>Rotate a dispersing prism and watch Snell's law split light into its colours, using measured dispersion data for eleven optical materials, plus one imaginary one.</p>
+</header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;padding-top:0;padding-bottom:0;align-items:stretch}
+.bench{position:relative;min-height:clamp(320px,40vw,560px);border-radius:14px;overflow:hidden;background:#0c0d0f}
+.bench canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.bench canvas:active{cursor:grabbing}
+
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:16px;display:grid;gap:12px}
+.f{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px}
+.f>span,.f>label{font-weight:500;font-size:15px}
+.f output{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.f select,.f input[type=range]{grid-column:1/-1}
+select{font:inherit;font-size:16px;padding:10px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+input[type=range]{width:100%;height:32px;accent-color:var(--acc);margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
+button.alt{background:transparent;color:var(--ink);border-color:var(--rule)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 55%,transparent);outline-offset:2px}
+.chk{display:flex;flex-wrap:wrap;gap:4px 16px}
+.chk label{display:flex;align-items:center;gap:8px;min-height:36px;font-size:15px;white-space:nowrap}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+.stats{padding-top:18px;padding-bottom:8px}
+#ro{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));border-top:1px solid var(--rule)}
+#ro div{padding:10px 14px 10px 0;border-bottom:1px solid var(--rule)}
+#ro dt{font-size:14px;color:var(--mute)}
+#ro dd{margin:0;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+#msg{margin:10px 0 0;font-size:15px;color:var(--acc)}
+#msg:empty{display:none}
+@media(max-width:880px){.main{grid-template-columns:minmax(0,1fr)}.bench{min-height:clamp(300px,64vw,480px)}.panel{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.panel .btns,.panel .chk{grid-column:1/-1}}
+@media(max-width:600px){.panel{grid-template-columns:minmax(0,1fr)}#ro{grid-template-columns:repeat(2,minmax(0,1fr))}#ro dd{font-size:18px;white-space:normal}}
+</style>
+<main class="band main">
+<div class="bench"><canvas id="bench" aria-label="Ray trace of light passing through a rotating prism onto a screen. Drag to rotate the prism."></canvas></div>
+<div class="panel">
+<label class="f" for="mat"><span>Prism material</span><select id="mat"></select></label>
+<label class="f" for="src"><span>Light source</span>
+<select id="src">
+<option value="white">White light (continuum)</option>
+<option value="hg">Mercury lamp lines</option>
+<option value="h">Hydrogen Balmer lines</option>
+<option value="na">Sodium D doublet</option>
+<option value="rgb">RGB lasers (450, 532, 638 nm)</option>
+</select></label>
+<div class="f"><label for="th1">Incidence angle θ₁</label><output id="th1o"></output><input type="range" id="th1" min="0" max="89.5" step="0.1"></div>
+<div class="f"><label for="apex">Apex angle A</label><output id="apexo"></output><input type="range" id="apex" min="20" max="80" step="1"></div>
+<div class="f"><label for="mag">Dispersion in drawing</label><output id="mago"></output><input type="range" id="mag" min="1" max="30" step="1"></div>
+<div class="btns"><button id="minb" type="button">Set minimum deviation</button><button id="rst" type="button" class="alt">Reset</button></div>
+<div class="chk"><label><input type="checkbox" id="nrm"> Normals and angles</label><label><input type="checkbox" id="refl"> Surface reflection</label></div>
+</div>
+</main>
+<section class="band stats" aria-label="Readouts"><dl id="ro"></dl><p id="msg"></p></section>
+
+<style>
+.charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 28px;padding-top:8px}
+.ch{margin:0}
+.ch h3{font-size:21px;font-weight:600;min-height:2.1em}
+.ch p{margin:4px 0 8px;color:var(--mute);font-size:14px}
+.fig{position:relative;min-height:300px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{font:13px Barlow,sans-serif;fill:var(--mute)}
+svg text.lb{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-weight:600}
+.cmp{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-top:1px solid var(--rule);padding-top:16px}
+.cmp h2{font-size:30px;font-weight:600}
+@media(max-width:1060px){.charts{grid-template-columns:repeat(2,minmax(0,1fr))}.ch.wide{grid-column:1/-1}}
+@media(max-width:640px){.charts{grid-template-columns:minmax(0,1fr)}.fig{min-height:260px}}
+</style>
+<section class="band charts" aria-label="Charts">
+<div class="cmp"><h2>Material and geometry</h2><div class="chk"><label><input type="checkbox" id="all"> Compare all materials</label></div></div>
+<figure class="ch"><h3 id="tn"></h3><p>Refractive index n, 200–1100 nm, from each material's transmission edge. Dashed: outside the fitted range. Hover to read values.</p><div class="fig"><svg id="cn"></svg></div></figure>
+<figure class="ch"><h3 id="td"></h3><p>Dispersion |dn/dλ| in µm⁻¹, log scale.</p><div class="fig"><svg id="cd"></svg></div></figure>
+<figure class="ch wide"><h3 id="tv"></h3><p>Deviation δ versus incidence θ₁ for the F, d and C lines, true indices.</p><div class="fig"><svg id="cv"></svg></div></figure>
+</section>
+
+<style>
+.notes{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px;border-top:1px solid var(--rule)}
+.notes h2{font-size:26px;font-weight:600;margin-bottom:10px}
+.notes ol{margin:0;padding-left:1.3em;display:grid;gap:8px}
+.notes p{margin:0 0 10px;font-size:15px;color:var(--mute)}
+@media(max-width:760px){.notes{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band notes">
+<div>
+<h2>Things to try</h2>
+<ol>
+<li>Press <b>Set minimum deviation</b>, then nudge θ₁ a few degrees either way. δ hardly changes near the minimum, which is why prism spectrometers are used there.</li>
+<li>Compare N-SF11 with fused silica. The index difference n<sub>F</sub> − n<sub>C</sub> is about 4.5 times larger in the dense flint, as the Abbe numbers suggest, and the spectrum on the screen widens to match.</li>
+<li>Choose the sodium doublet. The readout shows whether a prism with a 25 mm base resolves the two D lines (it needs a resolving power of about 990).</li>
+<li>Choose zinc selenide with white light. Violet and blue are absorbed, so the spectrum starts in the green, and its high index makes total internal reflection set in early.</li>
+<li>Raise the apex angle to 80° with diamond. No ray can leave the second face, because A is larger than twice the critical angle, so the light escapes through the base.</li>
+<li>Set the dispersion to ×1 to see how small the true angular spread is.</li>
+<li>Choose the mystery material, drawn at true scale. Its n<sub>F</sub> − n<sub>C</sub> is about nine times that of N-BK7 and its Abbe number is about 8. Why does no real transparent glass come close? Look at where its absorption would have to sit.</li>
+</ol>
+</div>
+<div>
+<h2>Model and data</h2>
+<p>The bench is a 2-D ray trace using the vector form of Snell's law at every surface, with total internal reflection and unpolarised Fresnel reflectance. The drawing can magnify dispersion; all readouts and charts use the true indices.</p>
+<p>Sellmeier coefficients: Schott (N-BK7, N-F2, N-SF11), Malitson 1965 (fused silica), Malitson 1963 (CaF₂), Dodge 1984 (MgF₂), Malitson and Dodge 1972 (sapphire), Peter 1923 (diamond), Connolly et al. 1979 (ZnSe), Daimon and Masumura 2007 (water, 20 °C), Sultanova et al. 2009 (PMMA). Birefringent crystals use the ordinary index. The mystery material is invented: a one-term Sellmeier glass, n² = 1 + 1.2777 λ²/(λ² − 0.0625 µm²), with n<sub>d</sub> = 1.600 and a UV absorption placed at 250 nm, far closer to the visible than in any real optical glass. Resolving power is R = b·|dn/dλ| at minimum deviation with the base fully illuminated.</p>
+</div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id), D=Math.PI/180;
+const MATS=[
+ {id:'bk7',s:'N-BK7',name:'N-BK7 (borosilicate crown)',B:[1.03961212,0.231792344,1.01046945],C:[0.00600069867,0.0200179144,103.560653],v:[0.3,2.5],t:[0.33,2.5]},
+ {id:'fs',s:'Fused silica',name:'Fused silica (SiO₂)',B:[0.6961663,0.4079426,0.8974794],C:[0.0684043**2,0.1162414**2,9.896161**2],v:[0.21,3.71],t:[0.18,3.5]},
+ {id:'caf2',s:'CaF₂',name:'Calcium fluoride (CaF₂)',B:[0.5675888,0.4710914,3.8484723],C:[0.050263605**2,0.1003909**2,34.64904**2],v:[0.23,9.7],t:[0.13,10]},
+ {id:'mgf2',s:'MgF₂',name:'Magnesium fluoride (MgF₂, o-ray)',B:[0.48755108,0.39875031,2.3120353],C:[0.04338408**2,0.09461442**2,23.793604**2],v:[0.2,7.04],t:[0.12,7]},
+ {id:'sap',s:'Sapphire',name:'Sapphire (Al₂O₃, o-ray)',B:[1.4313493,0.65054713,5.3414021],C:[0.0726631**2,0.1193242**2,18.028251**2],v:[0.2,5],t:[0.17,5.5]},
+ {id:'f2',s:'N-F2',name:'N-F2 (flint)',B:[1.39757037,0.159201403,1.2686543],C:[0.00995906143,0.0546931752,119.248346],v:[0.32,2.5],t:[0.34,2.5]},
+ {id:'sf11',s:'N-SF11',name:'N-SF11 (dense flint)',B:[1.73759695,0.313747346,1.89878101],C:[0.013188707,0.0623068142,155.23629],v:[0.37,2.5],t:[0.37,2.5]},
+ {id:'dia',s:'Diamond',name:'Diamond (C)',B:[0.3306,4.3356],C:[0.175**2,0.106**2],v:[0.225,1.1],t:[0.225,20],lo:0.225},
+ {id:'znse',s:'ZnSe',name:'Zinc selenide (ZnSe)',B:[4.45813734,0.467216334,2.8956629],C:[0.200859853**2,0.391371166**2,47.1362108**2],v:[0.54,18.2],t:[0.5,20],lo:0.45},
+ {id:'h2o',s:'Water',name:'Water (20 °C)',B:[0.5684027565,0.1726177391,0.02086189578,0.1130748688],C:[0.005101829712,0.01821153936,0.02620722293,10.69792721],v:[0.182,1.129],t:[0.19,1.2]},
+ {id:'pmma',s:'PMMA',name:'PMMA (acrylic)',B:[1.1819],C:[0.011313],v:[0.437,1.052],t:[0.3,1.6]},
+ {id:'myst',s:'Mystery material',name:'Mystery material (hypothetical)',B:[1.2777],C:[0.0625],v:[0.38,2.5],t:[0.38,2.5],lo:0.38}
+];
+const nAt=(m,l)=>{const l2=l*l;let s=1;for(let i=0;i<m.B.length;i++)s+=m.B[i]*l2/(l2-m.C[i]);return Math.sqrt(s)};
+const dnAt=(m,l)=>{const l2=l*l;let s=0;for(let i=0;i<m.B.length;i++){const q=l2-m.C[i];s+=m.B[i]*m.C[i]*l/(q*q)}return -s/nAt(m,l)};
+const range=(a,b,st)=>{const o=[];for(let x=a;x<=b+1e-9;x+=st)o.push(+x.toFixed(2));return o};
+const SRC={white:range(400,700,3),hg:[404.7,435.8,546.1,577.0,579.1],h:[410.2,434.0,486.1,656.3],na:[589.0,589.6],rgb:[450,532,638]};
+const wlRGB=l=>{let r=0,g=0,b=0;if(l<440){r=-(l-440)/60;b=1}else if(l<490){g=(l-440)/50;b=1}else if(l<510){g=1;b=-(l-510)/20}else if(l<580){r=(l-510)/70;g=1}else if(l<645){r=1;g=-(l-645)/65}else r=1;const f=l<420?.3+.7*(l-380)/40:l>700?.3+.7*(780-l)/80:1;return[r,g,b].map(c=>Math.round(255*Math.pow(Math.max(0,c*f),.8)))};
+const wl=l=>`rgb(${wlRGB(l).join(',')})`;
+
+const DEF={mat:'bk7',src:'white',th1:50,A:60,mag:6,nrm:true,refl:true,all:true};
+const K='prism-bench-v1';
+let S={...DEF};
+try{Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
+if(!MATS.some(m=>m.id===S.mat))S.mat=DEF.mat;
+if(!SRC[S.src])S.src=DEF.src;
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const mat=()=>MATS.find(m=>m.id===S.mat);
+$('mat').innerHTML=MATS.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+
+/* analytic prism (face 1 to face 2) */
+function dev(n,A,t1){const t2=Math.asin(Math.sin(t1)/n),t3=A-t2,s4=n*Math.sin(t3);if(Math.abs(s4)>1)return null;const t4=Math.asin(s4);return{d:(t1+t4-A)/D,t4:t4/D,t2,t3}}
+function fres(n1,n2,ti){const st=n1/n2*Math.sin(ti);if(Math.abs(st)>1)return 0;const ci=Math.cos(ti),ct=Math.sqrt(1-st*st);const rs=((n1*ci-n2*ct)/(n1*ci+n2*ct))**2,rp=((n1*ct-n2*ci)/(n1*ct+n2*ci))**2;return 1-(rs+rp)/2}
+
+/* ray trace */
+function hit(o,d,e){const s=[e.q[0]-e.p[0],e.q[1]-e.p[1]],w=[e.p[0]-o[0],e.p[1]-o[1]],den=d[0]*s[1]-d[1]*s[0];if(Math.abs(den)<1e-12)return null;const t=(w[0]*s[1]-w[1]*s[0])/den,u=(w[0]*d[1]-w[1]*d[0])/den;return t>1e-6&&u>=0&&u<=1?t:null}
+function trace(nG,E,start,absorbed){
+ let o=start,d=[1,0],inside=false,T=1,refl=null;const pts=[o],faces=[];
+ for(let k=0;k<12;k++){
+  let bt=null,be=null;for(const e of E){const t=hit(o,d,e);if(t!==null&&(bt===null||t<bt)){bt=t;be=e}}
+  if(bt===null)break;
+  const p=[o[0]+d[0]*bt,o[1]+d[1]*bt];pts.push(p);faces.push(be);
+  if(absorbed&&!inside)return{pts,faces,d,inside:true,absorbed:true,T:0,refl};
+  const n=inside?[-be.n[0],-be.n[1]]:be.n,n1=inside?nG:1,n2=inside?1:nG,eta=n1/n2;
+  const ci=-(n[0]*d[0]+n[1]*d[1]),k2=1-eta*eta*(1-ci*ci),rd=[d[0]+2*ci*n[0],d[1]+2*ci*n[1]];
+  o=p;
+  if(k2<0){d=rd;continue}
+  const ct=Math.sqrt(k2),rs=((n1*ci-n2*ct)/(n1*ci+n2*ct))**2,rp=((n1*ct-n2*ci)/(n1*ct+n2*ci))**2,R=(rs+rp)/2;
+  if(k===0)refl={p,dir:rd,R};
+  T*=1-R;d=[eta*d[0]+(eta*ci-ct)*n[0],eta*d[1]+(eta*ci-ct)*n[1]];inside=!inside;
+  if(!inside)break;
+ }
+ return{pts,faces,d,inside,T,refl};
+}
+
+/* bench */
+const cv=$('bench'),ctx=cv.getContext('2d');let geo={cx:0,cy:0};
+function txt(s,x,y,col,al,font){ctx.font=font||'500 13px Barlow, sans-serif';ctx.textAlign=al||'left';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.strokeStyle='#0c0d0f';ctx.strokeText(s,x,y);ctx.fillStyle=col;ctx.fillText(s,x,y)}
+function arcB(p,u,v,r,col,lab){const a0=Math.atan2(u[1],u[0]);let df=Math.atan2(v[1],v[0])-a0;while(df>Math.PI)df-=2*Math.PI;while(df<-Math.PI)df+=2*Math.PI;ctx.beginPath();ctx.arc(p[0],p[1],r,a0,a0+df,df<0);ctx.strokeStyle=col;ctx.lineWidth=1.3;ctx.setLineDash([]);ctx.stroke();const am=a0+df/2;txt(lab,p[0]+Math.cos(am)*(r+13),p[1]+Math.sin(am)*(r+13),col,'center')}
+function line(a,b,col,w,dash){ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash||[]);ctx.stroke();ctx.setLineDash([])}
+function poly(pts){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]))}
+function drawBench(){
+ const W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
+ const dpr=window.devicePixelRatio||1;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalCompositeOperation='source-over';ctx.shadowBlur=0;
+ const g0=ctx.createRadialGradient(W*.45,H*.5,0,W*.45,H*.5,Math.max(W,H)*.75);g0.addColorStop(0,'#16181c');g0.addColorStop(1,'#0a0b0d');ctx.fillStyle=g0;ctx.fillRect(0,0,W,H);
+ const m=mat(),nd=nAt(m,.5876),A=S.A*D,rho=(S.th1-S.A/2)*D;
+ const L=Math.min(W*.34,H*.64),hb=L*Math.sin(A/2),hh=L*Math.cos(A/2),cx=W*.42,cy=H*.53,c=Math.cos(rho),s=Math.sin(rho);geo={cx,cy};
+ const rot=p=>[cx+p[0]*c-p[1]*s,cy+p[0]*s+p[1]*c];
+ const V=[[0,-2*hh/3],[hb,hh/3],[-hb,hh/3]].map(rot);
+ const E=[[0,1],[1,2],[2,0]].map(([i,j])=>{const p=V[i],q=V[j];let n=[q[1]-p[1],-(q[0]-p[0])];const l=Math.hypot(n[0],n[1]);n=[n[0]/l,n[1]/l];if(n[0]*((p[0]+q[0])/2-cx)+n[1]*((p[1]+q[1])/2-cy)<0)n=[-n[0],-n[1]];return{p,q,n}});
+ /* turntable */
+ const Rs=Math.min(L*.82,H*.47);
+ ctx.beginPath();ctx.arc(cx,cy,Rs,0,2*Math.PI);ctx.fillStyle='rgba(255,255,255,.028)';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.14)';ctx.lineWidth=1;ctx.stroke();
+ for(let a=0;a<360;a+=5){const t=a*D+rho,r1=Rs-(a%30===0?13:a%10===0?9:5);line([cx+Math.cos(t)*r1,cy+Math.sin(t)*r1],[cx+Math.cos(t)*Rs,cy+Math.sin(t)*Rs],'rgba(255,255,255,'+(a%30===0?.38:.2)+')',1)}
+ ctx.beginPath();ctx.moveTo(cx,cy-Rs-2);ctx.lineTo(cx-6,cy-Rs-12);ctx.lineTo(cx+6,cy-Rs-12);ctx.closePath();ctx.fillStyle='#ff6a4a';ctx.fill();
+ /* screen */
+ const Xs=W-22;ctx.fillStyle='rgba(235,235,230,.13)';ctx.fillRect(Xs,H*.06,6,H*.88);
+ /* rays */
+ const f=.62,P=[V[2][0]+f*(V[0][0]-V[2][0]),V[2][1]+f*(V[0][1]-V[2][1])],y0=P[1],start=[-4,y0];
+ const ext=(o,d)=>d[0]>1e-6?[Xs,o[1]+d[1]*(Xs-o[0])/d[0]]:[o[0]+d[0]*3000,o[1]+d[1]*3000];
+ const cont=S.src==='white';
+ const R=SRC[S.src].map(l=>{const ab=l/1000<m.t[0]||l/1000>m.t[1],ne=nd+S.mag*(nAt(m,l/1000)-nd),tr=trace(ne,E,start,ab);const out=!tr.inside&&tr.pts.length>2;const full=out?[...tr.pts,ext(tr.pts[tr.pts.length-1],tr.d)]:tr.pts;return{l,tr,ab,out,full,col:wl(l)}});
+ const entry=R[0].tr.pts[1]||P;
+ ctx.shadowColor='rgba(255,255,255,.7)';ctx.shadowBlur=10;line(start,entry,'#fbfaf5',2.6);ctx.shadowBlur=0;
+ if(cont){
+  for(let i=0;i<R.length-1;i++){const a=R[i],b=R[i+1];if(a.ab||b.ab)continue;
+   if(a.full.length===b.full.length){poly([...a.full,...b.full.slice().reverse()]);ctx.closePath();ctx.globalAlpha=.9;ctx.fillStyle=a.col;ctx.fill();ctx.globalAlpha=1}
+   else{poly(a.full.slice(1));ctx.strokeStyle=a.col;ctx.lineWidth=1.5;ctx.stroke()}}
+ }else{
+  ctx.globalCompositeOperation='lighter';
+  for(const r of R){if(r.ab)continue;poly(r.full.slice(1));ctx.strokeStyle=r.col;ctx.lineWidth=2;ctx.shadowColor=r.col;ctx.shadowBlur=8;ctx.stroke()}
+  ctx.shadowBlur=0;ctx.globalCompositeOperation='source-over';
+  const hits=R.filter(r=>r.out&&r.full[r.full.length-1][0]===Xs).map(r=>({y:r.full[r.full.length-1][1],l:r.l,col:r.col})).filter(h=>h.y>8&&h.y<H-8).sort((a,b)=>a.y-b.y);
+  let last=-99;for(const h of hits){ctx.fillStyle=h.col;ctx.fillRect(Xs-1,h.y-2,8,4);if(h.y-last>14){txt(h.l+' nm',Xs-8,h.y,h.col,'right');last=h.y}}
+ }
+ /* prism glass */
+ const gg=ctx.createLinearGradient(V[0][0],V[0][1],(V[1][0]+V[2][0])/2,(V[1][1]+V[2][1])/2);gg.addColorStop(0,'rgba(175,215,240,.18)');gg.addColorStop(1,'rgba(175,215,240,.05)');
+ poly(V);ctx.closePath();ctx.fillStyle=gg;ctx.fill();ctx.strokeStyle='rgba(225,238,248,.85)';ctx.lineWidth=1.4;ctx.stroke();
+ line(V[2],V[0],'rgba(255,255,255,.35)',3);
+ /* reference d-line */
+ const td=trace(nd,E,start,false),ok=!td.inside&&td.pts.length===3&&td.faces[0]===E[2]&&td.faces[1]===E[0];
+ if(S.refl&&td.refl){const r=td.refl;let len=W*.26;if(r.dir[1]<0)len=Math.min(len,(r.p[1]-70)/-r.dir[1]);if(r.dir[1]>0)len=Math.min(len,(H-28-r.p[1])/r.dir[1]);if(r.dir[0]<0)len=Math.min(len,(r.p[0]-70)/-r.dir[0]);len=Math.max(len,20);const e=[r.p[0]+r.dir[0]*len,r.p[1]+r.dir[1]*len];line(r.p,e,`rgba(250,250,245,${Math.min(.85,.1+r.R*7)})`,1.6);txt(`reflected ${(r.R*100).toFixed(1)}%`,e[0],e[1]+(r.dir[1]<0?-10:10),'#c9c7c0','center')}
+ if(S.nrm&&td.pts.length>2){
+  const AC='#ff7a5c',NC='rgba(255,255,255,.5)',p1=td.pts[1],n1=E[2].n;
+  line([p1[0]-n1[0]*55,p1[1]-n1[1]*55],[p1[0]+n1[0]*55,p1[1]+n1[1]*55],NC,1,[4,4]);arcB(p1,[-1,0],n1,30,AC,'θ₁');
+  if(ok){const p2=td.pts[2],n2=td.faces[1].n,e=td.d;
+   line([p2[0]-n2[0]*55,p2[1]-n2[1]*55],[p2[0]+n2[0]*55,p2[1]+n2[1]*55],NC,1,[4,4]);arcB(p2,e,n2,30,AC,'θ₄');
+   if(Math.abs(e[1])>1e-3){const sc=(y0-p2[1])/e[1],X=[p2[0]+sc*e[0],y0];
+    if(sc<0&&X[0]>p1[0]&&X[0]<Xs-60){line(p1,[Math.min(Xs,X[0]+110),y0],'rgba(255,255,255,.3)',1,[5,5]);line(p2,X,'rgba(255,255,255,.3)',1,[5,5]);arcB(X,[1,0],e,Math.min(120,Math.max(85,(Xs-X[0])*.4)),AC,'δ')}}}
+ }
+ txt(m.s+', A = '+S.A+'°',16,22,'#ecebe8','left','600 17px Barlow, sans-serif');
+ txt(S.mag>1?'Dispersion drawn ×'+S.mag:'True dispersion',16,44,'#a3a29d','left');
+ txt(ok?'Drag to rotate the prism':'Total internal reflection: no beam from the second face',16,H-18,ok?'#8f8e89':'#ff7a5c','left');
+}
+
+/* readouts */
+function readouts(){
+ const m=mat(),A=S.A*D,t1=S.th1*D,nd=nAt(m,.5876),nF=nAt(m,.4861),nC=nAt(m,.6563),Vd=(nd-1)/(nF-nC);
+ const rd=dev(nd,A,t1),rF=dev(nF,A,t1),rC=dev(nC,A,t1),sm=nd*Math.sin(A/2),t1m=sm<=1?Math.asin(sm):null,dmin=t1m!==null?(2*t1m-A)/D:null;
+ const T=rd?fres(1,nd,t1)*fres(nd,1,rd.t3):0,Rp=25000*Math.abs(dnAt(m,.5893));
+ const rows=[['Index n<sub>d</sub> (587.6 nm)',nd.toFixed(4)],['Abbe number V<sub>d</sub>',Vd.toFixed(1)],['Exit angle θ₄ (d)',rd?rd.t4.toFixed(1)+'°':'none'],['Deviation δ (d)',rd?rd.d.toFixed(2)+'°':'none'],['Minimum deviation (d)',dmin!==null?`${dmin.toFixed(2)}° at θ₁ ${(t1m/D).toFixed(1)}°`:'none'],['Spread δ<sub>F</sub> − δ<sub>C</sub>',rF&&rC?`${(rF.d-rC.d).toFixed(3)}° · ${((rF.d-rC.d)*D*1000).toFixed(1)} mrad`:'none'],['Fresnel transmission (d)',rd?(T*100).toFixed(1)+' %':'none'],['Resolving power, 25 mm base',Math.round(Rp).toLocaleString('en')],['Sodium D lines, 0.6 nm apart',Rp>=987?'resolved':'not resolved'],['Transparent range',`${m.t[0]}–${m.t[1]} µm`]];
+ $('ro').innerHTML=rows.map(r=>`<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('');
+ const tc=Math.asin(1/nd),x=nd*Math.sin(A-tc);
+ $('msg').textContent=rd?'':x>=1?`With A = ${S.A}°, no ray can leave the second face (A exceeds twice the critical angle, ${(2*tc/D).toFixed(1)}°).`:`Total internal reflection at the second face for the d line. A beam emerges only for θ₁ above ${(Math.asin(Math.max(0,x))/D).toFixed(1)}°.`;
+ $('minb').disabled=t1m===null;
+ return{nd,dmin,t1m,lim:x>=1?90:x<=0?0:Math.asin(x)/D};
+}
+
+/* charts */
+function nice(a,b,n){const r=(b-a)/n,p=10**Math.floor(Math.log10(r)),e=r/p,s=p*(e>=7.5?10:e>=3.5?5:e>=1.5?2:1),o=[];for(let v=Math.ceil(a/s-1e-9)*s;v<=b+1e-9;v+=s)o.push(+v.toFixed(10));return o}
+function chart(svg,o){
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return null;
+ const sm=W<520,M={l:sm?44:54,r:o.r||(sm?60:76),t:24,b:o.strip?50:38},pw=W-M.l-M.r,ph=H-M.t-M.b,[x0,x1]=o.x,[y0,y1]=o.y,lg=o.log;
+ const X=v=>M.l+(v-x0)/(x1-x0)*pw,Y=v=>M.t+ph*(1-(lg?(Math.log10(v)-Math.log10(y0))/(Math.log10(y1)-Math.log10(y0)):(v-y0)/(y1-y0)));
+ let s=`<defs><clipPath id="${svg.id}k"><rect x="${M.l}" y="${M.t}" width="${pw}" height="${ph}"/></clipPath>`;
+ if(o.strip)s+=`<linearGradient id="${svg.id}g" gradientUnits="userSpaceOnUse" x1="${X(380)}" x2="${X(750)}">${range(380,750,10).map(l=>`<stop offset="${(l-380)/370}" stop-color="${wl(l)}"/>`).join('')}</linearGradient>`;
+ s+='</defs>';
+ for(const b of o.bands||[]){const xa=X(b[0]),xb=X(b[1]);s+=`<rect x="${xa}" y="${M.t}" width="${xb-xa}" height="${ph}" fill="${b[2]}"/>`;if(b[3]&&xb-xa>70)s+=`<text x="${(xa+xb)/2}" y="${M.t+16}" text-anchor="middle">${b[3]}</text>`}
+ const yt=lg?(()=>{const a=[];for(let k=Math.round(Math.log10(y0));k<=Math.round(Math.log10(y1));k++)a.push(10**k);return a})():nice(y0,y1,sm?4:6);
+ for(const v of yt){const y=Y(v);s+=`<line x1="${M.l}" x2="${M.l+pw}" y1="${y}" y2="${y}" stroke="var(--rule)"/><text x="${M.l-7}" y="${y+4}" text-anchor="end">${lg?(v>=1?v:v.toFixed(-Math.round(Math.log10(v)))):String(+v.toFixed(6))}</text>`}
+ const xt=nice(x0,x1,sm?4:(W<760?6:8));
+ for(const v of xt){const x=X(v);s+=`<line x1="${x}" x2="${x}" y1="${M.t+ph}" y2="${M.t+ph+5}" stroke="var(--mute)"/><text x="${x}" y="${M.t+ph+19}" text-anchor="middle">${v}</text>`}
+ s+=`<line x1="${M.l}" x2="${M.l+pw}" y1="${M.t+ph}" y2="${M.t+ph}" stroke="var(--mute)"/>`;
+ if(o.strip)s+=`<rect x="${X(380)}" y="${M.t+ph+27}" width="${X(750)-X(380)}" height="7" rx="2" fill="url(#${svg.id}g)"/>`;
+ s+=`<text x="${M.l+pw}" y="${H-3}" text-anchor="end">${o.xl}</text><text x="2" y="12">${o.yl}</text>`;
+ s+=`<g clip-path="url(#${svg.id}k)">`;
+ const labs=[];
+ for(const se of o.series){let d='',pen=false,lastp=null;for(const p of se.pts){if(p[1]===null||!isFinite(p[1])||(lg&&p[1]<=0)){pen=false;continue}const x=X(p[0]),y=Y(p[1]);d+=(pen?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);pen=true;lastp=[x,y]}
+  s+=`<path d="${d}" fill="none" stroke="${se.c}" stroke-width="${se.w||1.5}" stroke-opacity="${se.op||1}" ${se.dash?'stroke-dasharray="5 4"':''} stroke-linejoin="round"/>`;
+  if(se.lab&&lastp)labs.push({y:Math.min(M.t+ph-6,Math.max(M.t+8,lastp[1])),x:lastp[0],t:se.lab,c:se.c})}
+ for(const v of o.vlines||[]){const x=X(v[0]);s+=`<line x1="${x}" x2="${x}" y1="${M.t}" y2="${M.t+ph}" stroke="${v[1]}" stroke-width="1.5" ${v[2]?'stroke-dasharray="3 3"':''}/>`}
+ for(const p of o.dots||[]){if(p[1]===null)continue;s+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${p[3]?5:4.5}" fill="${p[3]?'var(--bg)':p[2]}" stroke="${p[2]}" stroke-width="2"/>`;if(p[4])s+=`<text class="lb" x="${X(p[0])+(X(p[0])>M.l+pw*.7?-9:9)}" y="${Y(p[1])-10}" text-anchor="${X(p[0])>M.l+pw*.7?'end':'start'}" style="fill:${p[2]}">${p[4]}</text>`}
+ s+='</g>';
+ labs.sort((a,b)=>a.y-b.y);for(let i=1;i<labs.length;i++)if(labs[i].y-labs[i-1].y<15)labs[i].y=labs[i-1].y+15;
+ for(const l of labs)s+=`<text class="lb" x="${M.l+pw+6}" y="${l.y+4}" style="fill:${l.c}">${l.t}</text>`;
+ if(o.hover!=null&&o.hover>=x0&&o.hover<=x1){const x=X(o.hover),r=x>M.l+pw*.55;s+=`<line x1="${x}" x2="${x}" y1="${M.t}" y2="${M.t+ph}" stroke="var(--ink)" stroke-opacity=".5"/><text class="lb" x="${x+(r?-8:8)}" y="${M.t+14}" text-anchor="${r?'end':'start'}" style="fill:var(--ink)">${o.htxt}</text>`}
+  svg.innerHTML=s;return{X,M,pw,x0,x1};
+}
+const geoC={};let hov=null;
+function curves(list){return list.map(mm=>{const lo=Math.max(mm.lo||.2,mm.t[0]),pts=[];for(let l=lo;l<=1.1001;l+=.005){const n=nAt(mm,l);pts.push([+(l*1000).toFixed(1),isFinite(n)&&n<3.3?n:null,Math.abs(dnAt(mm,l)),l>=mm.v[0]-1e-9&&l<=mm.v[1]+1e-9])}return{mm,pts}})}
+function runs(pts,i){const out=[];let cur=null;for(const p of pts){if(!cur||cur.v!==p[3]){if(cur)cur.pts.push([p[0],p[i]]);cur={v:p[3],pts:[]};out.push(cur)}cur.pts.push([p[0],p[i]])}return out}
+function drawCharts(info){
+ const m=mat(),all=curves(S.all?MATS:[m]),sel=all.find(c=>c.mm===m),ACC=getComputedStyle(document.body).getPropertyValue('--acc').trim()||'#d23a1d';
+ const mk=i=>{const ser=[];for(const c of all){if(c.mm===m)continue;ser.push({pts:c.pts.map(p=>[p[0],p[i]]),c:'var(--mute)',w:1,op:.45})}
+  runs(sel.pts,i).forEach((r,k,arr)=>ser.push({pts:r.pts,c:ACC,w:2.6,dash:!r.v,lab:k===arr.length-1?m.s:null}));return ser};
+ const vals=i=>(S.all?all:[sel]).flatMap(c=>c.pts.map(p=>p[i])).filter(v=>v!==null&&isFinite(v)&&v>0);
+ /* n */
+ const nv=vals(1);let a=Math.min(...nv),b=Math.max(...nv),pd=(b-a)*.05;
+ const lo=Math.max(400,m.t[0]*1000+15),n4=nAt(m,lo/1000),n7=nAt(m,.7);
+ $('tn').textContent=`n falls from ${n4.toFixed(3)} at ${Math.round(lo)} nm to ${n7.toFixed(3)} at 700 nm`;
+ const hv=hov!==null?hov:null;
+ geoC.cn=chart($('cn'),{x:[200,1100],y:[a-pd,b+pd],series:mk(1),strip:true,bands:[[380,750,'var(--vis)']],xl:'Wavelength (nm)',yl:'n',hover:hv,htxt:hv!==null?`${Math.round(hv)} nm  n = ${nAt(m,hv/1000).toFixed(4)}`:''});
+ /* dn */
+ const dv=vals(2);const ya=10**Math.floor(Math.log10(Math.min(...dv))),yb=10**Math.ceil(Math.log10(Math.max(...dv)));
+ const d4=Math.abs(dnAt(m,lo/1000)),d7=Math.abs(dnAt(m,.7));
+ $('td').textContent=`Dispersion at ${Math.round(lo)} nm is ${(d4/d7).toFixed(1)}× that at 700 nm`;
+ chart($('cd'),{x:[200,1100],y:[ya,yb],log:true,series:mk(2),strip:true,bands:[[380,750,'var(--vis)']],xl:'Wavelength (nm)',yl:'|dn/dλ| (µm⁻¹)',hover:hv,htxt:hv!==null?`${Math.round(hv)} nm  ${Math.abs(dnAt(m,hv/1000)).toFixed(4)} µm⁻¹`:''});
+ /* deviation */
+ const A=S.A*D,LN=[[486.1,'F 486','#3a66e0'],[587.6,'d 588','#b88a00'],[656.3,'C 656','#d8342a']];
+ const ser=LN.map(([l,lab,c])=>{const n=nAt(m,l/1000),pts=[];for(let t=0;t<=90.001;t+=.25){const r=dev(n,A,t*D);pts.push([t,r?r.d:null])}return{pts,c,w:2,lab}});
+ const yv=ser.flatMap(s=>s.pts.map(p=>p[1])).filter(v=>v!==null);
+ const cur=dev(info.nd,A,S.th1*D);
+ if(yv.length){const ya2=Math.min(...yv),yb2=Math.max(...yv),p2=Math.max(1,(yb2-ya2)*.08);
+  $('tv').textContent=info.dmin!==null?`Minimum deviation ${info.dmin.toFixed(2)}° at θ₁ = ${(info.t1m/D).toFixed(1)}° (d line)`:'The beam cannot pass the prism symmetrically';
+  chart($('cv'),{x:[0,90],y:[ya2-p2,yb2+p2],series:ser,bands:info.lim>0?[[0,Math.min(90,info.lim),'var(--hatch)','no exit (TIR)']]:[],vlines:[[S.th1,ACC]],dots:[info.dmin!==null?[info.t1m/D,info.dmin,'#b88a00',true,'δmin']:[0,null],[S.th1,cur?cur.d:null,ACC,false,'']],xl:'Incidence angle θ₁ (°)',yl:'δ (°)'});
+ }else{$('tv').textContent='No ray leaves the second face at any incidence';$('cv').innerHTML=''}
+}
+for(const id of['cn','cd']){const sv=$(id);sv.addEventListener('pointermove',e=>{const g=geoC.cn;if(!g)return;const r=sv.getBoundingClientRect(),x=e.clientX-r.left;hov=x<g.M.l||x>g.M.l+g.pw?null:g.x0+(x-g.M.l)/g.pw*(g.x1-g.x0);schedule()});sv.addEventListener('pointerleave',()=>{hov=null;schedule()})}
+
+/* wiring */
+function sync(){$('mat').value=S.mat;$('src').value=S.src;$('th1').value=S.th1;$('apex').value=S.A;$('mag').value=S.mag;$('nrm').checked=S.nrm;$('refl').checked=S.refl;$('all').checked=S.all}
+function outs(){$('th1o').textContent=S.th1.toFixed(1)+'°';$('apexo').textContent=S.A+'°';$('mago').textContent=S.mag>1?'×'+S.mag:'×1, true';}
+let raf=0;
+function render(){raf=0;outs();const info=readouts();drawBench();drawCharts(info)}
+function schedule(){if(!raf)raf=requestAnimationFrame(render)}
+const bind=(id,key,fn)=>$(id).addEventListener('input',e=>{S[key]=fn(e.target);save();schedule()});
+bind('mat','mat',t=>t.value);$('mat').addEventListener('input',()=>{if(S.mat==='myst'){S.mag=1;sync();save()}});bind('src','src',t=>t.value);bind('th1','th1',t=>+t.value);bind('apex','A',t=>+t.value);bind('mag','mag',t=>+t.value);
+bind('nrm','nrm',t=>t.checked);bind('refl','refl',t=>t.checked);bind('all','all',t=>t.checked);
+$('minb').addEventListener('click',()=>{const m=mat(),sm=nAt(m,.5876)*Math.sin(S.A*D/2);if(sm<=1){S.th1=Math.round(Math.asin(sm)/D*10)/10;sync();save();schedule()}});
+$('rst').addEventListener('click',()=>{S={...DEF};sync();save();schedule()});
+let drag=null;
+const ang=e=>{const r=cv.getBoundingClientRect();return Math.atan2(e.clientY-r.top-geo.cy,e.clientX-r.left-geo.cx)};
+cv.addEventListener('pointerdown',e=>{drag={a:ang(e),t:S.th1};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;let d=ang(e)-drag.a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;S.th1=Math.round(Math.min(89.5,Math.max(0,drag.t+d/D))*10)/10;$('th1').value=S.th1;schedule()});
+const end=()=>{if(drag){drag=null;save()}};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+const ro=new ResizeObserver(schedule);ro.observe(cv);for(const id of['cn','cd','cv'])ro.observe($(id));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',schedule);
+new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+if(document.fonts)document.fonts.ready.then(schedule);
+sync();render();
+}
+</script>
+</body>
+</html>

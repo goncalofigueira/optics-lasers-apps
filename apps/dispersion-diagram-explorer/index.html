@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dispersion Diagram Explorer</title>
+<meta name="description" content="An interactive dispersion diagram for real optical glasses (fused silica, BK7, SF10) between 200 and 1100 nm: the propagation constant β(ω) with two movable wavelengths, where the chord from the origin gives the phase velocity, the tangent the group velocity and the curvature the group velocity dispersion. Side graphs plot the true phase and group velocities and the GVD, and a table gives n, N, β″ and D. A physics teaching tool with a worksheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning tool, exact like a lab notebook figure
+   IDEA the dispersion diagram of slides 14 and 18, made live for a real glass: chord, tangent and curvature at two wavelengths
+   PICTURE β(ω) large on the left; true velocities and GVD against the same ω axis on the right
+   COLOUR lab-paper ground, ink; blue curve and phase, red group, green GVD, as on the slides; points coloured by wavelength
+   TYPE Inter Tight 700 + Inter
+   LAYOUT laptop: diagram left, two graphs right, controls and readouts below; phone: stacked */
+:root{color-scheme:light;--bg:#F6F3EC;--surf:#FFFDF8;--ink:#1B1F27;--soft:#5D6068;--rule:#DAD4C7;--blue:#1F5FA8;--red:#C0392B;--green:#2E8B4E}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#14161B;--surf:#1B1E25;--ink:#ECE9E2;--soft:#A4A6AD;--rule:#343843;--blue:#7FB0EE;--red:#FF7A6B;--green:#6FD49A}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#14161B;--surf:#1B1E25;--ink:#ECE9E2;--soft:#A4A6AD;--rule:#343843;--blue:#7FB0EE;--red:#FF7A6B;--green:#6FD49A}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(30px,4.2vw,44px)/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+h2{font:700 22px/1.2 "Inter Tight",Inter,sans-serif;margin:0 0 10px}
+.lede{margin:0;max-width:72ch;color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.grid{display:grid;gap:16px;margin-top:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+.panel{background:var(--surf);border:1px solid var(--rule);border-radius:10px;padding:12px 14px}
+.side{display:grid;gap:16px}
+.fig{position:relative}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+#fb{height:clamp(340px,52vh,470px)}
+#fv,#fg{height:clamp(170px,24vh,215px)}
+.cap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;align-items:baseline;font-size:14px;color:var(--soft);margin:0 0 6px}
+.cap b{color:var(--ink);font-size:15px;font-weight:600}
+.key{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.key i{display:inline-block;width:18px;height:3px;border-radius:2px}
+</style>
+<div class="band"><div class="wrap">
+  <h1>Dispersion diagram explorer</h1>
+  <p class="lede">The curve is the propagation constant β(ω) = ωn(ω)/c₀ of a real glass between 200 and 1100 nm. Move the two wavelengths: the slope of the chord from the origin gives the phase velocity, the slope of the tangent the group velocity, and the bending of the curve the group velocity dispersion.</p>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="cap"><b>Dispersion diagram β(ω)</b>
+        <span class="key"><i style="background:var(--blue)"></i>chord: 1/c = β/ω</span>
+        <span class="key"><i style="background:var(--red)"></i>tangent: 1/v = dβ/dω</span>
+        <span class="key"><i style="background:var(--green)"></i>curvature: β″</span></div>
+      <div class="fig" id="fb"><canvas id="cb" role="img" aria-label="Propagation constant against frequency, with chords, tangents and curvature at two wavelengths"></canvas></div>
+      <p class="note" id="exnote"></p>
+    </div>
+    <div class="side">
+      <div class="panel">
+        <div class="cap"><b>Phase and group velocity (true values)</b>
+          <span class="key"><i style="background:var(--blue)"></i>c/c₀</span>
+          <span class="key"><i style="background:var(--red)"></i>v/c₀</span></div>
+        <div class="fig" id="fv"><canvas id="cv" role="img" aria-label="Phase velocity and group velocity against frequency"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="cap"><b>Group velocity dispersion β″ (fs²/mm)</b></div>
+        <div class="fig" id="fg"><canvas id="cg" role="img" aria-label="Group velocity dispersion against frequency"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<style>
+.note{font-size:13px;color:var(--soft);margin:6px 0 0}
+.lower{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.lower{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}}
+.ctl{margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;gap:10px;font-size:15px;font-weight:500}
+.ctl .v{font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%;height:30px;margin:2px 0 0;accent-color:var(--blue)}
+#l1{accent-color:var(--ink)}#l2{accent-color:var(--soft)}
+.seg{display:flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin-top:6px}
+.seg button{flex:1;min-height:40px;border:0;background:transparent;color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed=true]{background:var(--blue);color:var(--surf)}
+.checks{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0}
+.checks label{display:flex;gap:7px;align-items:center;font-size:15px;min-height:36px}
+.checks input{width:18px;height:18px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+thead th{font-weight:600}
+.verdict{margin:12px 0 0;font-size:15px}
+.verdict p{margin:6px 0}
+</style>
+<div class="band" style="padding-top:0"><div class="wrap lower">
+  <div class="panel">
+    <h2>Controls</h2>
+    <div class="ctl"><label>Material</label>
+      <div class="seg" id="mat"><button data-v="fs" aria-pressed="true">Fused silica</button><button data-v="bk7" aria-pressed="false">BK7</button><button data-v="sf10" aria-pressed="false">SF10</button></div></div>
+    <div class="ctl"><label for="l1">Wavelength λ₁ (frequency ω₁) <span class="v" id="l1v"></span></label><input type="range" id="l1" min="200" max="1100" step="1" value="800"></div>
+    <div class="ctl"><label for="l2">Wavelength λ₂ (frequency ω₂) <span class="v" id="l2v"></span></label><input type="range" id="l2" min="200" max="1100" step="1" value="400"></div>
+    <div class="checks">
+      <label><input type="checkbox" id="sp" checked> Phase (chord)</label>
+      <label><input type="checkbox" id="sg" checked> Group (tangent)</label>
+      <label><input type="checkbox" id="sd" checked> GVD (curvature)</label>
+    </div>
+    <div class="ctl"><label for="kx">Exaggerate the dispersion in the drawing <span class="v" id="kxv"></span></label><input type="range" id="kx" min="1" max="40" step="1" value="20"></div>
+    <p class="note">Refractive index from the Sellmeier equations (Malitson for fused silica, Schott for BK7 and SF10). The drawing multiplies n(ω) − n(1100 nm) by the exaggeration factor so that the bending is visible; the side graphs and the table always show the real values.</p>
+  </div>
+  <div class="panel">
+    <h2>At the two wavelengths</h2>
+    <div class="tw"><table>
+      <thead><tr><th></th><th id="h1">λ₁</th><th id="h2">λ₂</th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table></div>
+    <div class="verdict" id="verdict"></div>
+  </div>
+</div></div>
+
+<style>
+.help{display:grid;gap:10px}
+.help details{background:var(--surf);border:1px solid var(--rule);border-radius:10px;padding:0 16px}
+.help summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.help details[open]>summary{border-bottom:1px solid var(--rule);margin-bottom:8px}
+.help ul,.help ol{margin:0 0 14px;padding-left:1.4rem;max-width:84ch}
+.help li{margin:7px 0}
+.help details details{border-radius:8px;padding:0 12px;margin:6px 0 4px;background:color-mix(in srgb,var(--blue) 6%,var(--surf))}
+.help details details summary{font-weight:500;font-size:14px;min-height:36px;color:var(--blue)}
+.help details details p{margin:0 0 10px;font-size:15px}
+</style>
+<div class="band" style="padding-top:0"><div class="wrap help">
+  <details>
+    <summary>How to use it</summary>
+    <ul>
+      <li><b>Material</b> chooses the glass. The curve is β(ω) = ωn(ω)/c₀ in rad/µm, against ω in rad/fs, with wavelengths marked along the top.</li>
+      <li><b>λ₁ and λ₂</b> move the two points; each is coloured like its wavelength. The dashed drop lines mark them on all three graphs.</li>
+      <li><b>Phase (chord)</b> draws the line from the origin to each point. Its slope is β/ω = n/c₀ = 1/c: a steeper chord means a slower phase velocity.</li>
+      <li><b>Group (tangent)</b> draws the tangent. Its slope is dβ/dω = N/c₀ = 1/v: a steeper tangent means a slower envelope.</li>
+      <li><b>GVD (curvature)</b> draws the parabola that follows the curve's bending, β₀ + β₀′Δω + ½β₀″Δω². Bending up is β″ &gt; 0: the tangent gets steeper with frequency, so blue travels slower than red.</li>
+      <li><b>Exaggerate</b>: in real glass the chord and the tangent differ by only about 1%, too little to see. The factor multiplies the dispersive part of n in the drawing only; set it to 1 to see the real curve.</li>
+      <li><b>The table</b> gives the values slide 17 uses: n, N, β″, D<sub>λ</sub>, and what 1 cm of the glass does to a 100 fs transform-limited Gaussian pulse.</li>
+    </ul>
+  </details>
+  <details>
+    <summary>Worksheet</summary>
+    <ol>
+      <li>Fused silica, λ₁ = 800 nm. Which line is steeper, the chord or the tangent? What does that say about c and v? Check the table.
+        <details><summary>Hint</summary><p>1/v = dβ/dω = (n + ω dn/dω)/c₀, and dn/dω &gt; 0 in a transparent glass.</p></details></li>
+      <li>Set the exaggeration to 1. Can you still tell the chord from the tangent? Why do textbooks draw the dispersion diagram exaggerated?</li>
+      <li>With λ₁ = 800 nm and λ₂ = 400 nm, which wavelength has the larger group velocity? Relate this to the bending of the curve and to the sign of β″.</li>
+      <li>Is the curve bending up or down everywhere between 200 and 1100 nm? What does that tell you about the order of the colours in a pulse after the glass?</li>
+      <li>Move λ₁ from 1100 nm to 200 nm. How do n, N and β″ change? Where is the pulse broadening worst, and why?
+        <details><summary>Hint</summary><p>The glass absorbs in the ultraviolet: the closer you get to that resonance, the faster n changes.</p></details></li>
+      <li>Switch to SF10 at 800 nm and check the table against slide 17: n, N, D<sub>λ</sub> and the 100 fs pulse after 1 cm. Then compare BK7 and fused silica at the same wavelength.</li>
+      <li>Show that D<sub>λ</sub> = −(2πc₀/λ²) β″. Verify it with one row of the table.</li>
+      <li>Fused silica has zero GVD near 1.27 µm, just outside this range. Look at β″ near 1100 nm: is it heading towards zero? What happens to the curvature of β(ω) there?</li>
+    </ol>
+  </details>
+</div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const MAT={fs:{name:'fused silica',B:[0.6961663,0.4079426,0.8974794],C:[0.0684043**2,0.1162414**2,9.896161**2],lmin:200},
+  bk7:{name:'BK7',B:[1.03961212,0.231792344,1.01046945],C:[0.00600069867,0.0200179144,103.560653],lmin:310},
+  sf10:{name:'SF10',B:[1.62153902,0.256287842,1.64447552],C:[0.0122241457,0.0595736775,147.468793],lmin:380}};
+const C0=0.299792458,TPC=2*Math.PI*C0,LMAX=1100; // c0 in µm/fs
+const S={m:'fs',l1:800,l2:400,sp:true,sg:true,sd:true,k:20};
+const col={};
+function readCol(){const cs=getComputedStyle(document.documentElement);['bg','surf','ink','soft','rule','blue','red','green'].forEach(k=>col[k]=cs.getPropertyValue('--'+k).trim())}
+
+const M=()=>MAT[S.m];
+const nOf=w=>{const l=TPC/w,m=M();return Math.sqrt(1+m.B.reduce((s,b,i)=>s+b*l*l/(l*l-m.C[i]),0))};
+const wOf=lnm=>TPC/(lnm/1000);
+// true quantities: n, N, beta'' (fs^2/mm), D_lambda (ps/(nm km)); and the exaggerated n_K for drawing
+function q(w){const h=0.004,n=nOf(w),n1=(nOf(w+h)-nOf(w-h))/(2*h),n2=(nOf(w+h)-2*n+nOf(w-h))/(h*h);
+  const b2=(2*n1+w*n2)/C0*1000,l=TPC/w;
+  return {w,l:l*1000,n,n1,n2,N:n+w*n1,b2,D:-2*Math.PI*2.99792458e8*(b2*1e-27)/((l*1e-6)**2)/1e-6}}
+function drawQ(w){const r=q(w),nr=nOf(wOf(LMAX)),K=S.k,nk=nr+K*(r.n-nr),nk1=K*r.n1,nk2=K*r.n2;
+  return {b:w*nk/C0,b1:(nk+w*nk1)/C0,b2:(2*nk1+w*nk2)/C0}}
+
+function prep(cv){const r=cv.parentElement.getBoundingClientRect(),dpr=devicePixelRatio||1;const W=Math.max(10,r.width),H=Math.max(10,r.height);const pw=Math.round(W*dpr),ph=Math.round(H*dpr);if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph}const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);return {g,W,H}}
+const FONT='13px Inter, system-ui, sans-serif';
+function hue(lnm){if(lnm<380||lnm>750)return null;const f=(750-lnm)/370;return 'hsl('+Math.round(f*270)+' 80% 50%)'}
+const nice=(span,n)=>{const r=span/n,p=10**Math.floor(Math.log10(r)),m=r/p;return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p};
+
+let WMAXP=1,grid=[];
+function sample(){const wmin=wOf(LMAX),wmax=wOf(M().lmin);WMAXP=wmax*1.04;grid=[];for(let i=0;i<=400;i++){const w=wmin+(wmax-wmin)*i/400;grid.push({...q(w),d:drawQ(w)})}}
+
+function frame(g,W,H,L,R,T,B){const X=w=>L+w/WMAXP*(W-L-R);
+  g.strokeStyle=col.soft;g.lineWidth=1;g.beginPath();g.moveTo(L,T);g.lineTo(L,B);g.lineTo(W-R,B);g.stroke();
+  [S.l1,S.l2].forEach((l,i)=>{const x=X(wOf(l));g.strokeStyle=i?col.soft:col.ink;g.lineWidth=1.2;g.setLineDash([4,4]);g.beginPath();g.moveTo(x,T);g.lineTo(x,B);g.stroke();g.setLineDash([])});
+  return X}
+
+function drawBeta(){
+  const {g,W,H}=prep($('cb'));const L=46,R=14,T=26,B=H-40;const X0=w=>L+w/WMAXP*(W-L-R);
+  const ymax=grid[grid.length-1].d.b*1.05,Y=b=>B-b/ymax*(B-T);
+  const X=frame(g,W,H,L,R,T,B);
+  // wavelength ticks along the top
+  g.fillStyle=col.soft;g.font=FONT;g.textAlign='center';g.textBaseline='bottom';
+  (W<520?[1000,500,300,200]:[1000,700,500,400,300,250,200]).filter(l=>l>=M().lmin).forEach(l=>{const x=X(wOf(l));g.fillRect(x,T-4,1,4);g.fillText(String(l),x,T-6)});
+  g.textAlign='left';g.fillText('λ (nm)',L+4,T-6);
+  // omega ticks
+  g.textBaseline='top';const st=nice(WMAXP,W<520?4:7);for(let v=0;v<=WMAXP;v+=st){g.fillRect(X(v),B,1,4);g.fillText(String(+v.toFixed(1)),X(v),B+6)}
+  g.textAlign='right';g.fillText('ω (rad/fs)',W-R,B+22);
+  g.textBaseline='middle';const sy=nice(ymax,6);for(let v=0;v<=ymax;v+=sy){g.fillRect(L-4,Y(v),4,1);g.fillText(String(+v.toFixed(0)),L-7,Y(v))}
+  g.save();g.translate(12,(T+B)/2);g.rotate(-Math.PI/2);g.textAlign='center';g.fillText('β (rad/µm)',0,0);g.restore();
+  g.save();g.beginPath();g.rect(L,T,W-L-R,B-T);g.clip();
+  g.strokeStyle=col.blue;g.lineWidth=3;g.beginPath();grid.forEach((p,i)=>i?g.lineTo(X(p.w),Y(p.d.b)):g.moveTo(X(p.w),Y(p.d.b)));g.stroke();
+  // faint extension to the origin: no data there, but the chords start at (0,0)
+  g.strokeStyle=col.rule;g.lineWidth=1.5;g.setLineDash([2,4]);g.beginPath();g.moveTo(X(0),Y(0));g.lineTo(X(grid[0].w),Y(grid[0].d.b));g.stroke();g.setLineDash([]);
+  [S.l1,S.l2].forEach((l,i)=>{const w=wOf(l),d=drawQ(w),x=X(w),y=Y(d.b),span=WMAXP*0.13;
+    if(S.sp){g.strokeStyle=col.blue;g.lineWidth=1.6;g.setLineDash([7,5]);g.beginPath();g.moveTo(X(0),Y(0));g.lineTo(X(w*1.1),Y(d.b*1.1));g.stroke();g.setLineDash([])}
+    if(S.sd){g.strokeStyle=col.green;g.lineWidth=3.4;g.beginPath();for(let k=0;k<=40;k++){const dw=-span+2*span*k/40,yy=Y(d.b+d.b1*dw+0.5*d.b2*dw*dw);k?g.lineTo(X(w+dw),yy):g.moveTo(X(w+dw),yy)}g.stroke()}
+    if(S.sg){g.strokeStyle=col.red;g.lineWidth=2;g.beginPath();g.moveTo(X(w-span*1.1),Y(d.b-d.b1*span*1.1));g.lineTo(X(w+span*1.1),Y(d.b+d.b1*span*1.1));g.stroke()}
+    g.fillStyle=hue(l)||col.surf;g.strokeStyle=i?col.soft:col.ink;g.lineWidth=2.5;g.beginPath();g.arc(x,y,6.5,0,7);g.fill();g.stroke();
+    g.fillStyle=col.ink;g.font='600 14px Inter, system-ui, sans-serif';g.textAlign='left';g.textBaseline='top';g.fillText(i?'ω₂':'ω₁',x+9,y+6)});
+  g.restore();
+  $('exnote').textContent=S.k===1?'Drawn to scale: in real glass the chord, the tangent and the curve almost coincide.':'Drawing exaggerated ×'+S.k+' (n − n₁₁₀₀ multiplied by '+S.k+'), so that the bending is visible. Graphs on the right and the table: real values.';
+}
+
+function side(id,f,lab){const {g,W,H}=prep($(id));const L=46,R=14,T=10,B=H-22;
+  let lo=Infinity,hi=-Infinity;grid.forEach(p=>f(p).forEach(v=>{lo=Math.min(lo,v);hi=Math.max(hi,v)}));
+  if(lab.zero)lo=Math.min(0,lo);const pad=(hi-lo)*0.08;lo-=pad;hi+=pad;
+  const Y=v=>B-(v-lo)/(hi-lo)*(B-T),X=frame(g,W,H,L,R,T,B);
+  g.fillStyle=col.soft;g.font=FONT;g.textAlign='right';g.textBaseline='middle';const st=nice(hi-lo,4);
+  for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st){g.fillRect(L-4,Y(v),4,1);g.fillText(String(+v.toFixed(3)),L-7,Y(v))}
+  lab.cols.forEach((c,j)=>{g.strokeStyle=c;g.lineWidth=2.4;g.beginPath();grid.forEach((p,i)=>{const y=Y(f(p)[j]);i?g.lineTo(X(p.w),y):g.moveTo(X(p.w),y)});g.stroke();
+    [S.l1,S.l2].forEach(l=>{const p=q(wOf(l));const v=f(p)[j];g.fillStyle=c;g.beginPath();g.arc(X(p.w),Y(v),4.5,0,7);g.fill()})});
+  if(lab.zero&&lo<0){g.strokeStyle=col.rule;g.beginPath();g.moveTo(L,Y(0));g.lineTo(W-R,Y(0));g.stroke()}
+  g.textAlign='left';g.textBaseline='top';g.fillStyle=col.soft;g.fillText(lab.note,X(0)+6,T);
+}
+
+const f3=(v,d)=>(v<0?'−':'')+Math.abs(v).toFixed(d);
+function pulse(b2){const t0=100,gdd=b2*10;return t0*Math.sqrt(1+(4*Math.LN2*gdd/t0/t0)**2)}
+function table(){
+  const a=q(wOf(S.l1)),b=q(wOf(S.l2));
+  $('h1').textContent='λ₁ = '+S.l1+' nm';$('h2').textContent='λ₂ = '+S.l2+' nm';
+  const rows=[['Frequency ω (rad/fs)',x=>x.w.toFixed(3)],['Refractive index n',x=>x.n.toFixed(4)],['Phase velocity c/c₀ = 1/n',x=>(1/x.n).toFixed(4)],
+    ['Group index N = n + ω dn/dω',x=>x.N.toFixed(4)],['Group velocity v/c₀ = 1/N',x=>(1/x.N).toFixed(4)],['GVD β″ (fs²/mm)',x=>f3(x.b2,1)],
+    ['D<sub>λ</sub> (ps/(nm·km))',x=>f3(x.D,1)],['100 fs pulse after 1 cm',x=>{const t=pulse(x.b2);return t.toFixed(1)+' fs (+'+((t/100-1)*100).toFixed(1)+'%)'}]];
+  $('tb').innerHTML=rows.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1](a)+'</td><td>'+r[1](b)+'</td></tr>').join('');
+  const v1=1/a.N,v2=1/b.N,same=S.l1===S.l2;
+  const lower=a.w<b.w?['λ₁',S.l1]:['λ₂',S.l2],higher=a.w<b.w?['λ₂',S.l2]:['λ₁',S.l1];
+  $('verdict').innerHTML=same?'<p>Move the two wavelengths apart to compare them.</p>':
+    '<p><b>'+(v1>v2?'v₁ &gt; v₂':'v₁ &lt; v₂')+'.</b> In '+M().name+' the longer wavelength ('+Math.max(S.l1,S.l2)+' nm) travels '+(Math.abs(v1-v2)/Math.min(v1,v2)*100).toFixed(2)+'% faster than the shorter one ('+Math.min(S.l1,S.l2)+' nm): red before blue.</p>'+
+    '<p>At both wavelengths v &lt; c, because the tangent is steeper than the chord, and β″ &gt; 0, because the curve bends upwards: a short pulse spreads with red first, an up-chirp.</p>';
+}
+
+function draw(){sample();drawBeta();
+  side('cv',p=>[1/p.n,1/p.N],{cols:[col.blue,col.red],note:''});
+  side('cg',p=>[p.b2],{cols:[col.green],zero:true,note:'positive GVD everywhere in this range'});table()}
+function sync(){const m=M();['l1','l2'].forEach(k=>{$(k).min=m.lmin;S[k]=Math.max(m.lmin,S[k]);$(k).value=S[k];$(k+'v').textContent=S[k]+' nm ('+wOf(S[k]).toFixed(2)+' rad/fs)'});
+  ['sp','sg','sd'].forEach(k=>$(k).checked=S[k]);$('kx').value=S.k;$('kxv').textContent='×'+S.k;
+  $('mat').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.m)))}
+['l1','l2','kx'].forEach(k=>$(k).addEventListener('input',e=>{S[k==='kx'?'k':k]=parseInt(e.target.value,10);sync();draw()}));
+['sp','sg','sd'].forEach(k=>$(k).addEventListener('change',e=>{S[k]=e.target.checked;draw()}));
+$('mat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.m=b.dataset.v;sync();draw()});
+readCol();sync();
+const ro=new ResizeObserver(()=>draw());['fb','fv','fg'].forEach(id=>ro.observe($(id)));
+const mo=new MutationObserver(()=>{readCol();draw()});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{readCol();draw()});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+draw();
+}
+</script>
+</body>
+</html>

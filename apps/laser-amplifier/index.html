@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laser amplifier: gain and saturation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=STIX+Two+Text:ital,wght@0,400;1,400&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #F5F7FA; --panel: #FFFFFF; --ink: #14213D; --dim: #556070; --line: #D7DDE5; --grid: #EEF1F5;
+  --beam: #D63A3A; --medium: #FFF1E0; --medium-edge: #E9A85E; --pump: #7B3FC4; --gain: #0F6E68; --sat: #A65F00; --focus: #1D5FD0; --flux: #F28C28;
+  box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0E1726; --panel: #152033; --ink: #E6EDF5; --dim: #A3AFBF; --line: #2A3850; --grid: #1E2B42;
+    --beam: #FF6B6B; --medium: #3A2A1A; --medium-edge: #C98A45; --pump: #B48CFF; --gain: #4FD1C5; --sat: #F2B544; --focus: #8AB4FF;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0E1726; --panel: #152033; --ink: #E6EDF5; --dim: #A3AFBF; --line: #2A3850; --grid: #1E2B42;
+  --beam: #FF6B6B; --medium: #3A2A1A; --medium-edge: #C98A45; --pump: #B48CFF; --gain: #4FD1C5; --sat: #F2B544; --focus: #8AB4FF;
+}
+*, *::before, *::after { box-sizing: inherit; }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.45; }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+header h1 { margin: 0; font-size: clamp(1.6rem, 3.2vw, 2.3rem); line-height: 1.15; letter-spacing: -0.01em; }
+header p { margin: 0.4rem 0 0; color: var(--dim); max-width: 74ch; }
+.m { font-family: "STIX Two Text", Georgia, "Times New Roman", serif; font-size: 1.1em; }
+.m i { font-style: italic; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 1rem 1.1rem; }
+.card h2 { margin: 0 0 0.6rem; font-size: 1.05rem; }
+canvas { display: block; width: 100%; height: auto; }
+.stage { margin-top: 1.25rem; }
+.grid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr); gap: 1.25rem; margin-top: 1.25rem; }
+@media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+.plots { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+@media (max-width: 700px) { .plots { grid-template-columns: 1fr; } }
+.ctrl { margin-bottom: 0.95rem; }
+.ctrl .row { display: flex; justify-content: space-between; align-items: baseline; gap: 0.8rem; flex-wrap: wrap; }
+.ctrl label { font-weight: 600; }
+.ctrl output { font-variant-numeric: tabular-nums; color: var(--dim); }
+input[type=range] { width: 100%; margin: 0.35rem 0 0; height: 28px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; }
+button { font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 0.45rem 0.85rem; min-height: 44px; cursor: pointer; }
+button:hover { border-color: var(--focus); }
+button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.read { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; }
+@media (max-width: 520px) { .read { grid-template-columns: 1fr 1fr; } }
+.read div { border: 1px solid var(--line); border-radius: 12px; padding: 0.5rem 0.7rem; }
+.read span { color: var(--dim); font-size: 0.88rem; display: block; }
+.read b { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.read .big b { font-size: 1.45rem; }
+.status { margin: 0.9rem 0 0; padding: 0.7rem 0.85rem; border-radius: 12px; background: color-mix(in srgb, var(--gain) 10%, transparent); }
+.status.sat { background: color-mix(in srgb, var(--sat) 14%, transparent); }
+.status.heavy { background: color-mix(in srgb, var(--sat) 26%, transparent); }
+.status.abs { background: color-mix(in srgb, var(--beam) 12%, transparent); }
+.note { font-size: 0.85rem; color: var(--dim); margin: 0.5rem 0 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.88rem; color: var(--dim); margin-top: 0.4rem; }
+.legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.sw { width: 18px; height: 3px; display: inline-block; border-radius: 2px; }
+.sw.dash { background: repeating-linear-gradient(90deg, currentColor 0 5px, transparent 5px 9px); height: 3px; }
+.help { margin-top: 1.25rem; display: grid; gap: 0.75rem; }
+.help details { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 0.2rem 1.1rem; }
+.help summary { cursor: pointer; font-weight: 700; padding: 0.7rem 0; min-height: 44px; display: flex; align-items: center; }
+.help details[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 0.6rem; }
+.help ul, .help ol { margin: 0 0 0.9rem; padding-left: 1.3rem; }
+.help li { margin: 0.35rem 0; }
+.help details details { border-radius: 10px; padding: 0 0.8rem; margin: 0.35rem 0 0.6rem; background: color-mix(in srgb, var(--dim) 5%, var(--panel)); }
+.help details details summary { font-weight: 600; min-height: 40px; padding: 0.4rem 0; font-size: 0.95rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Laser amplifier: gain and saturation</h1>
+    <p>Pump the medium to invert it, then send in a beam. Weak beams are amplified by the full small-signal gain; as the input approaches the saturation flux, the inversion is used up and the gain falls.</p>
+  </header>
+
+  <div class="help">
+    <details>
+      <summary>How to use this simulator</summary>
+      <ul>
+        <li><b>Medium:</b> loads typical values for Nd:YAG (a four-level system) or ruby (a three-level system). You can change the values afterwards.</li>
+        <li><b>Input photon-flux density <span class="m"><i>ϕ</i>(0)</span>:</b> how strong the beam entering the amplifier is.</li>
+        <li><b>Pump rate <span class="m"><i>R</i></span>:</b> atoms lifted per cm³ per second. It sets the small-signal inversion: <span class="m"><i>N</i>₀ = <i>R t</i><sub>sp</sub></span> for four levels, <span class="m"><i>N</i>₀ = 2<i>R t</i><sub>sp</sub> − <i>N</i><sub>a</sub></span> for three. More pump arrows appear as you raise it.</li>
+        <li><b>Medium length <span class="m"><i>d</i></span>:</b> how far the beam travels through the gain medium.</li>
+        <li><b>Spontaneous lifetime <span class="m"><i>t</i><sub>sp</sub></span> and cross section <span class="m"><i>σ</i></span>:</b> properties of the atoms. Together they set the saturation flux <span class="m"><i>ϕ</i><sub>s</sub> = 1/(<i>τ</i><sub>s</sub><i>σ</i>)</span>, with <span class="m"><i>τ</i><sub>s</sub> = <i>t</i><sub>sp</sub></span> (four levels) or <span class="m">2<i>t</i><sub>sp</sub></span> (three levels).</li>
+        <li><b>Inside the amplifier:</b> photons multiply along the medium; the orange band darkens with the local photon-flux density, and the teal strip below shows the local gain coefficient <span class="m"><i>γ</i>(<i>z</i>)/<i>γ</i>₀</span>.</li>
+        <li><b>Readouts and status:</b> small-signal inversion, gain coefficient and gain, saturation flux, actual gain, and the regime: small signal, saturated or heavily saturated.</li>
+        <li><b>Graphs:</b> the total gain and the output against the input, both in units of the saturation flux, shaded by regime; the dot marks your input.</li>
+      </ul>
+      <p style="margin:0 0 0.9rem;font-size:0.85rem;color:var(--dim)">Model: homogeneous broadening, a beam at line centre, and a pump rate that does not depend on the populations (as in the lecture). The gain is computed exactly from ln <i>G</i> + (<i>ϕ</i>(<i>d</i>) − <i>ϕ</i>(0))/<i>ϕ</i><sub>s</sub> = <i>γ</i>₀<i>d</i>. The photons in the picture are illustrative and shown multiplied at most ×8.</p>
+    </details>
+    <details>
+      <summary>Worksheet</summary>
+      <ol>
+        <li><b>Small-signal gain.</b> With Nd:YAG and a weak input, read <span class="m"><i>N</i>₀</span>, <span class="m"><i>γ</i>₀</span> and <span class="m"><i>G</i>₀</span>. Check that <span class="m"><i>N</i>₀ = <i>R t</i><sub>sp</sub></span>, <span class="m"><i>γ</i>₀ = <i>N</i>₀<i>σ</i></span> and <span class="m"><i>G</i>₀ = e<sup><i>γ</i>₀<i>d</i></sup></span>.</li>
+        <li><b>Twice as long.</b> Still with a weak input, double the medium length. By what factor does the gain change? Why is it not simply doubled?
+          <details><summary>Hint</summary><p>The gain is exponential in the length: doubling <span class="m"><i>d</i></span> squares <span class="m"><i>G</i>₀</span>.</p></details></li>
+        <li><b>Onset of saturation.</b> Raise the input until the gain has fallen to half of <span class="m"><i>G</i>₀</span>. Read <span class="m"><i>ϕ</i>(0)/<i>ϕ</i><sub>s</sub></span> and <span class="m"><i>ϕ</i>(<i>d</i>)/<i>ϕ</i><sub>s</sub></span>. Which one is close to 1, the input or the output?
+          <details><summary>Hint</summary><p>Saturation starts where the beam is strongest, at the output end. Watch the teal strip fade there first.</p></details></li>
+        <li><b>Heavy saturation.</b> Make the input much larger than <span class="m"><i>ϕ</i><sub>s</sub></span>. Compare <span class="m"><i>ϕ</i>(<i>d</i>) − <i>ϕ</i>(0)</span> with <span class="m"><i>γ</i>₀<i>ϕ</i><sub>s</sub><i>d</i></span>. Why does the amplifier now add a fixed number of photons rather than multiply them?
+          <details><summary>Hint</summary><p>Every atom is stimulated down as soon as it is pumped up: each pumped atom gives one photon, whatever the input.</p></details></li>
+        <li><b>What limits the output?</b> In heavy saturation, change the lifetime and the cross section. Does the photon flux added, <span class="m"><i>ϕ</i>(<i>d</i>) − <i>ϕ</i>(0)</span>, change? Show that <span class="m"><i>γ</i>₀<i>ϕ</i><sub>s</sub><i>d</i> = <i>R d</i></span> for a four-level amplifier.
+          <details><summary>Hint</summary><p>A longer lifetime or larger cross section raises the small-signal gain but lowers the saturation flux by the same factor. In heavy saturation only the pump matters.</p></details></li>
+        <li><b>Gain coefficient versus saturation.</b> Increase the cross section with a weak input, then with a strong input. Which regime benefits, and which does not?</li>
+        <li><b>Ruby and threshold.</b> Choose ruby and lower the pump until the medium absorbs. Find the pump rate at which it becomes transparent and compare with <span class="m"><i>R</i> = <i>N</i><sub>a</sub>/(2<i>t</i><sub>sp</sub>)</span>.
+          <details><summary>Hint</summary><p>In a three-level system, half of the atoms must leave the ground state before there is any inversion.</p></details></li>
+        <li><b>Saturable absorber.</b> With ruby below threshold, send in a very strong beam. What happens to the transmission, and why? Where is such behaviour useful?
+          <details><summary>Hint</summary><p>Strong light bleaches the absorber (<span class="m"><i>N</i> → 0</span>). Saturable absorbers are used to make laser pulses (Q-switching, mode locking).</p></details></li>
+      </ol>
+    </details>
+  </div>
+
+  <section class="card stage" aria-labelledby="beamTitle">
+    <h2 id="beamTitle">Inside the amplifier</h2>
+    <canvas id="beam" width="1200" height="260" role="img" aria-label="A beam crossing the gain medium from left to right; its photons multiply along the medium, and the shading below shows the local gain coefficient."></canvas>
+    <div class="legend" aria-hidden="true">
+      <span><i class="sw" style="background:var(--flux);height:10px;opacity:.7"></i>photon-flux density <span class="m"><i>ϕ</i>(<i>z</i>)</span> (darker = more photons)</span>
+      <span><i class="sw" style="background:var(--beam)"></i>photons (illustrative: shown multiplied up to ×8)</span>
+      <span><i class="sw" style="background:var(--gain)"></i>local gain <span class="m"><i>γ</i>(<i>z</i>)/<i>γ</i>₀</span></span>
+      <span><i class="sw" style="background:var(--pump)"></i>pump (more arrows = stronger pumping)</span>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="ctrlTitle">
+      <h2 id="ctrlTitle">Amplifier settings</h2>
+      <div class="ctrl"><div class="row"><span style="font-weight:600">Medium</span>
+        <div class="seg" role="group" aria-label="Medium"><button type="button" data-med="nd" aria-pressed="true">Nd:YAG, 4-level</button><button type="button" data-med="ruby" aria-pressed="false">Ruby, 3-level</button></div></div>
+      </div>
+      <div class="ctrl"><div class="row"><label for="phin">Input photon-flux density <span class="m"><i>ϕ</i></span>(0)</label><output id="phino"></output></div><input id="phin" type="range" min="16" max="25" step="0.02" value="19"></div>
+      <div class="ctrl"><div class="row"><label for="R">Pump rate <span class="m"><i>R</i></span></label><output id="Ro"></output></div><input id="R" type="range" min="19" max="24" step="0.01" value="22"></div>
+      <div class="ctrl"><div class="row"><label for="L">Medium length <span class="m"><i>d</i></span></label><output id="Lo"></output></div><input id="L" type="range" min="0.5" max="30" step="0.1" value="10"></div>
+      <div class="ctrl"><div class="row"><label for="tsp">Spontaneous lifetime <span class="m"><i>t</i><sub>sp</sub></span></label><output id="tspo"></output></div><input id="tsp" type="range" min="-6" max="-2" step="0.01" value="-3.638"></div>
+      <div class="ctrl"><div class="row"><label for="sig">Cross section <span class="m"><i>σ</i>(<i>ν</i>₀)</span></label><output id="sigo"></output></div><input id="sig" type="range" min="-21" max="-17" step="0.01" value="-18.553"></div>
+      <p class="note">Units: cm⁻², s⁻¹, cm. Choosing a medium loads typical values; you can change them afterwards. Homogeneous broadening, a beam at line centre.</p>
+    </section>
+
+    <section aria-label="Results" style="display:grid;gap:1.25rem">
+      <div class="card">
+        <h2>What the amplifier does</h2>
+        <div class="read" aria-live="polite">
+          <div><span>small-signal inversion <span class="m"><i>N</i>₀</span></span><b id="N0o"></b></div>
+          <div><span>small-signal gain coeff. <span class="m"><i>γ</i>₀</span></span><b id="g0o"></b></div>
+          <div><span>small-signal gain <span class="m"><i>G</i>₀ = e<sup><i>γ</i>₀<i>d</i></sup></span></span><b id="G0o"></b></div>
+          <div><span>saturation time <span class="m"><i>τ</i><sub>s</sub></span></span><b id="tso"></b></div>
+          <div class="big"><span>saturation flux <span class="m"><i>ϕ</i><sub>s</sub> = 1/<i>τ</i><sub>s</sub><i>σ</i></span></span><b id="phso"></b></div>
+          <div class="big"><span>actual gain <span class="m"><i>G</i> = <i>ϕ</i>(<i>d</i>)/<i>ϕ</i>(0)</span></span><b id="Go"></b></div>
+          <div><span>input <span class="m"><i>ϕ</i>(0)/<i>ϕ</i><sub>s</sub></span></span><b id="rino"></b></div>
+          <div><span>output <span class="m"><i>ϕ</i>(<i>d</i>)</span></span><b id="phouto"></b></div>
+          <div><span>intensities in / out</span><b id="Io"></b></div>
+        </div>
+        <p class="status" id="status"></p>
+      </div>
+      <div class="plots">
+        <div class="card">
+          <h2>Gain versus input</h2>
+          <canvas id="pg" width="560" height="380" role="img" aria-label="Total gain G against input flux over saturation flux, log scales: flat at G0 for weak input, falling once the input nears saturation."></canvas>
+          <div class="legend" aria-hidden="true"><span><i class="sw" style="background:var(--gain)"></i><span class="m"><i>G</i></span></span><span style="color:var(--dim)"><i class="sw dash"></i><span class="m"><i>G</i>₀</span>, <span class="m"><i>ϕ</i><sub>s</sub></span></span></div>
+        </div>
+        <div class="card">
+          <h2>Output versus input</h2>
+          <canvas id="po" width="560" height="380" role="img" aria-label="Output flux against input flux, both over saturation flux, log scales: a straight line with gain G0 for weak input that bends toward the unity line in saturation."></canvas>
+          <div class="legend" aria-hidden="true"><span><i class="sw" style="background:var(--beam)"></i>output</span><span style="color:var(--dim)"><i class="sw dash"></i><span class="m"><i>G</i>₀<i>ϕ</i>(0)</span> and <span class="m"><i>ϕ</i>(0)</span></span></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const H = 6.626e-34, C = 2.998e8;
+  const MED = {
+    nd: { four: true, tsp: 230e-6, sig: 2.8e-19, Na: 1.38e20, lam: 1064e-9, R: 1e22 },
+    ruby: { four: false, tsp: 3e-3, sig: 2.5e-20, Na: 1.58e19, lam: 694.3e-9, R: 5e21 },
+  };
+  let med = 'nd';
+  const colors = () => { const s = getComputedStyle(document.documentElement), g = (k) => s.getPropertyValue(k).trim(); return { ink: g('--ink'), dim: g('--dim'), line: g('--line'), grid: g('--grid'), beam: g('--beam'), medium: g('--medium'), edge: g('--medium-edge'), pump: g('--pump'), gain: g('--gain'), sat: g('--sat'), panel: g('--panel'), flux: g('--flux') || '#F28C28' }; };
+  let K = colors();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { K = colors(); });
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const sci = (v, d) => { if (!isFinite(v)) return '∞'; if (v === 0) return '0'; const e = Math.floor(Math.log10(Math.abs(v))), m = v / Math.pow(10, e); if (e >= -2 && e <= 3) { const s = v.toPrecision(d || 3); return s.includes('.') ? s.replace(/\.?0+$/, '') : s; } return m.toFixed(d ? d - 1 : 2) + '×10' + String(e).replace('-', '⁻').replace(/\d/g, (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]); };
+  const time = (s) => s >= 1e-3 ? (s * 1e3).toPrecision(3) + ' ms' : (s * 1e6).toPrecision(3) + ' µs';
+  const power = (w) => w >= 1e3 ? (w / 1e3).toPrecision(3) + ' kW/cm²' : w >= 1 ? w.toPrecision(3) + ' W/cm²' : (w * 1e3).toPrecision(3) + ' mW/cm²';
+
+  // Physics. N0: 4-level R t_sp, 3-level 2 R t_sp - Na (capped at Na); tau_s: t_sp or 2 t_sp; gamma0 = N0 sigma; phi_s = 1/(tau_s sigma).
+  function model() {
+    const M = MED[med], tsp = Math.pow(10, +$('tsp').value), sig = Math.pow(10, +$('sig').value), R = Math.pow(10, +$('R').value), d = +$('L').value, phin = Math.pow(10, +$('phin').value);
+    let N0 = M.four ? R * tsp : 2 * R * tsp - M.Na; const capped = N0 > M.Na; N0 = Math.min(N0, M.Na);
+    const ts = M.four ? tsp : 2 * tsp, phs = 1 / (ts * sig), hv = H * C / M.lam;
+    let g0 = N0 * sig; const limited = g0 * d > 46; if (limited) g0 = 46 / d;
+    return { M, tsp, sig, R, d, phin, N0, capped, limited, ts, g0, phs, hv, G0: Math.exp(g0 * d) };
+  }
+  // Output of a saturated homogeneous amplifier: ln(out/in) + (out - in)/phi_s = gamma0 d, solved for ln(out) by Newton's method.
+  function output(phin, g0, d, phs) {
+    let y = Math.log(phin) + g0 * d / (1 + phin / phs);
+    for (let k = 0; k < 60; k++) { const e = Math.exp(y), f = y - Math.log(phin) + (e - phin) / phs - g0 * d, df = 1 + e / phs, s = f / df; y -= s; if (Math.abs(s) < 1e-12) break; }
+    return Math.exp(y);
+  }
+  function profile(m, n) { const pts = []; for (let i = 0; i <= n; i++) { const z = m.d * i / n, p = output(m.phin, m.g0, z, m.phs); pts.push({ z, p, g: 1 / (1 + p / m.phs) }); } return pts; }
+
+  function fit(c, w, h) { const r = Math.min(2, window.devicePixelRatio || 1); c.width = w * r; c.height = h * r; c.getContext('2d').setTransform(r, 0, 0, r, 0, 0); return c.getContext('2d'); }
+  const bx = fit($('beam'), 1200, 260), gx = fit($('pg'), 560, 380), ox = fit($('po'), 560, 380);
+
+  function update() {
+    const m = model();
+    document.querySelectorAll('[data-med]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.med === med)));
+    $('phino').textContent = sci(m.phin) + ' cm⁻² s⁻¹'; $('Ro').textContent = sci(m.R) + ' cm⁻³ s⁻¹'; $('Lo').textContent = m.d.toFixed(1) + ' cm';
+    $('tspo').textContent = time(m.tsp); $('sigo').textContent = sci(m.sig) + ' cm²';
+    const out = output(m.phin, m.g0, m.d, m.phs), G = out / m.phin;
+    $('N0o').textContent = sci(m.N0) + ' cm⁻³'; $('g0o').textContent = (m.g0 >= 0 ? '' : '−') + Math.abs(m.g0).toPrecision(3) + ' cm⁻¹';
+    $('G0o').textContent = sci(m.G0); $('tso').textContent = time(m.ts) + (m.M.four ? ' (= t_sp)' : ' (= 2t_sp)');
+    $('phso').textContent = sci(m.phs) + ' cm⁻² s⁻¹'; $('Go').textContent = sci(G);
+    $('rino').textContent = sci(m.phin / m.phs); $('phouto').textContent = sci(out) + ' cm⁻² s⁻¹';
+    $('Io').textContent = power(m.phin * m.hv) + ' / ' + power(out * m.hv);
+    const st = $('status'), r = m.phin / m.phs;
+    st.className = 'status';
+    if (m.g0 <= 0) { st.classList.add('abs'); st.textContent = m.M.four ? 'No pumping: the medium does not amplify.' : 'Below the three-level threshold (R < N_a/2t_sp): the medium absorbs. Increase the pump rate.'; }
+    else if (out < 0.1 * m.phs) st.textContent = 'Small-signal (unsaturated) regime: the beam stays far below the saturation flux, so it grows exponentially with the full gain G₀ = ' + sci(m.G0) + '.';
+    else if (r < 5) { st.classList.add('sat'); st.textContent = 'Saturated: the beam reaches ' + sci(out / m.phs) + ' ϕₛ at the output, so the inversion there is partly used up and G drops from ' + sci(m.G0) + ' to ' + sci(G) + '.'; }
+    else { st.classList.add('heavy'); st.textContent = 'Heavily saturated: ϕ ≫ ϕₛ everywhere, so growth is linear, ϕ(d) ≈ ϕ(0) + γ₀ϕₛ d: each cm adds a fixed number of photons, and G = ' + sci(G) + ' tends to 1.'; }
+    if (m.capped) st.textContent += ' (Inversion capped at N_a: every atom is excited.)';
+    if (m.limited) st.textContent += ' Small-signal gain shown up to e⁴⁶; a real amplifier this strong would be limited by its own amplified spontaneous emission.';
+    drawPlots(m, G, out);
+    return { m, G, out };
+  }
+
+  function axes(ctx, L, R, T, B, xl, yl, xt, yt, X, Y) {
+    ctx.clearRect(0, 0, 560, 380);
+    ctx.strokeStyle = K.grid; ctx.lineWidth = 1;
+    xt.forEach((v) => { ctx.beginPath(); ctx.moveTo(X(v), T); ctx.lineTo(X(v), B); ctx.stroke(); });
+    yt.forEach((v) => { ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(R, Y(v)); ctx.stroke(); });
+    ctx.strokeStyle = K.dim; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(L, T); ctx.lineTo(L, B); ctx.lineTo(R, B); ctx.stroke();
+    ctx.fillStyle = K.dim; ctx.font = '14px Inter, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    xt.forEach((v) => ctx.fillText(lab(v), X(v), B + 6));
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; yt.forEach((v) => ctx.fillText(lab(v), L - 6, Y(v)));
+    ctx.font = 'italic 17px "STIX Two Text", Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(xl, (L + R) / 2, 378);
+    ctx.save(); ctx.translate(16, (T + B) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText(yl, 0, 0); ctx.restore();
+  }
+  const lab = (v) => { const e = Math.round(Math.log10(v)); return e === 0 ? '1' : e === 1 ? '10' : '10' + String(e).replace('-', '⁻').replace(/\d/g, (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]); };
+  const decades = (a, b) => { const r = []; for (let e = Math.ceil(Math.log10(a) - 1e-9); e <= Math.floor(Math.log10(b) + 1e-9); e++) r.push(Math.pow(10, e)); return r; };
+  function dashed(ctx, on) { ctx.setLineDash(on ? [6, 6] : []); }
+
+  function drawPlots(m, G, out) {
+    const xs = []; for (let i = 0; i <= 140; i++) xs.push(Math.pow(10, -4 + 7 * i / 140));
+    const curve = xs.map((x) => { const pi = x * m.phs, po = output(pi, m.g0, m.d, m.phs); return { x, G: po / pi, o: po / m.phs }; });
+    const xr = m.phin / m.phs, xc = Math.min(1e3, Math.max(1e-4, xr));
+    // The three regimes along the input axis: small signal until the output reaches 0.1 phi_s, heavily saturated from phi(0) = 5 phi_s.
+    const b1 = (curve.find((c) => c.o >= 0.1) || { x: 1e3 }).x, b2 = 5;
+    const regimes = (ctx, X, L, R, T, B) => {
+      if (m.g0 <= 0) return;
+      const zones = [[1e-4, b1, 'small signal', 0], [b1, b2, 'saturated', 0.08], [b2, 1e3, 'heavily saturated', 0.16]];
+      zones.forEach(([a, b, name, alpha]) => {
+        const xa = Math.max(L, X(a)), xb = Math.min(R, X(b));
+        if (xb <= xa) return;
+        if (alpha) { ctx.fillStyle = K.sat; ctx.globalAlpha = alpha; ctx.fillRect(xa, T, xb - xa, B - T); ctx.globalAlpha = 1; }
+        if (xb - xa > 60) { ctx.fillStyle = K.dim; ctx.font = '13px Inter, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(name, (xa + xb) / 2, T + 4); }
+      });
+    };
+    // Gain vs input
+    {
+      const L = 70, R = 540, T = 20, B = 330, gmin = Math.min(0.5, m.G0 / 2, ...curve.map((c) => c.G)), gmax = Math.max(2, m.G0 * 2);
+      const X = (x) => L + (Math.log10(x) + 4) / 7 * (R - L), Y = (g) => B - (Math.log10(g) - Math.log10(gmin)) / (Math.log10(gmax) - Math.log10(gmin)) * (B - T);
+      axes(gx, L, R, T, B, 'ϕ(0) / ϕₛ', 'G', decades(1e-4, 1e3), decades(gmin, gmax), X, Y);
+      regimes(gx, X, L, R, T, B);
+      gx.strokeStyle = K.dim; gx.lineWidth = 1.5; dashed(gx, true);
+      gx.beginPath(); gx.moveTo(L, Y(m.G0)); gx.lineTo(R, Y(m.G0)); gx.stroke();
+      gx.beginPath(); gx.moveTo(X(1), T); gx.lineTo(X(1), B); gx.stroke(); dashed(gx, false);
+      gx.fillStyle = K.dim; gx.font = 'italic 16px "STIX Two Text", Georgia, serif'; gx.textAlign = 'left'; gx.textBaseline = 'bottom'; gx.fillText('G₀', L + 6, Y(m.G0) - 3); gx.fillText('ϕₛ', X(1) + 5, T + 44);
+      gx.strokeStyle = K.gain; gx.lineWidth = 3.5; gx.beginPath(); curve.forEach((c, i) => { const px = X(c.x), py = Y(c.G); i ? gx.lineTo(px, py) : gx.moveTo(px, py); }); gx.stroke();
+      const cg = output(xc * m.phs, m.g0, m.d, m.phs) / (xc * m.phs);
+      gx.fillStyle = K.sat; gx.beginPath(); gx.arc(X(xc), Y(cg), 8, 0, 2 * Math.PI); gx.fill(); gx.strokeStyle = K.panel; gx.lineWidth = 2.5; gx.stroke();
+    }
+    // Output vs input
+    {
+      const L = 70, R = 540, T = 20, B = 330, omin = Math.min(1e-4, ...curve.map((c) => c.o)), omax = Math.max(1e3, ...curve.map((c) => c.o));
+      const ylo = Math.pow(10, Math.floor(Math.log10(omin))), yhi = Math.pow(10, Math.ceil(Math.log10(omax)));
+      const X = (x) => L + (Math.log10(x) + 4) / 7 * (R - L), Y = (v) => B - (Math.log10(v) - Math.log10(ylo)) / (Math.log10(yhi) - Math.log10(ylo)) * (B - T);
+      const yt = decades(ylo, yhi).filter((v, i, a) => a.length < 9 || i % 2 === 0);
+      axes(ox, L, R, T, B, 'ϕ(0) / ϕₛ', 'ϕ(d) / ϕₛ', decades(1e-4, 1e3), yt, X, Y);
+      regimes(ox, X, L, R, T, B);
+      ox.save(); ox.beginPath(); ox.rect(L, T, R - L, B - T); ox.clip();
+      ox.strokeStyle = K.dim; ox.lineWidth = 1.5; dashed(ox, true);
+      ox.beginPath(); ox.moveTo(X(1e-4), Y(1e-4 * m.G0)); ox.lineTo(X(1e3), Y(1e3 * m.G0)); ox.stroke();
+      ox.globalAlpha = 0.5; ox.beginPath(); ox.moveTo(X(1e-4), Y(1e-4)); ox.lineTo(X(1e3), Y(1e3)); ox.stroke(); ox.globalAlpha = 1; dashed(ox, false);
+      ox.strokeStyle = K.beam; ox.lineWidth = 3.5; ox.beginPath(); curve.forEach((c, i) => { const px = X(c.x), py = Y(c.o); i ? ox.lineTo(px, py) : ox.moveTo(px, py); }); ox.stroke();
+      const co = output(xc * m.phs, m.g0, m.d, m.phs) / m.phs;
+      ox.fillStyle = K.sat; ox.beginPath(); ox.arc(X(xc), Y(co), 8, 0, 2 * Math.PI); ox.fill(); ox.strokeStyle = K.panel; ox.lineWidth = 2.5; ox.stroke(); ox.restore();
+    }
+  }
+
+  // The beam view: photons multiply along the medium in proportion to the local gain (shown up to x8), above a strip of gamma(z)/gamma0.
+  const M0 = 260, M1 = 980, MT = 60, MB = 180, P = [];
+  let last = performance.now(), spawn = 0;
+  function frame(t) {
+    const dt = Math.min(0.05, (t - last) / 1000); last = t;
+    const { m, G } = state;
+    const prof = state.prof, Gvis = Math.min(8, Math.max(1 / 8, G));
+    const rateAt = (x) => { const i = Math.round((x - M0) / (M1 - M0) * (prof.length - 1)); const p = prof[Math.max(0, Math.min(prof.length - 1, i))]; return m.g0 * p.g; };
+    const scale = Math.abs(m.g0 * m.d) > 1e-9 ? Math.log(Gvis) / (m.g0 * m.d) : 0; // visual clone rate per (gamma*cm)
+    const V = 360;
+    if (!reduce) {
+      spawn += dt * 14;
+      while (spawn >= 1) { spawn -= 1; if (P.length < 700) P.push({ x: 40, y: 120 + (Math.random() * 2 - 1) * 26 }); }
+      for (let i = P.length - 1; i >= 0; i--) {
+        const p = P[i], x0 = p.x; p.x += V * dt;
+        if (p.x > M0 && x0 < M1) {
+          const dz = (Math.min(p.x, M1) - Math.max(x0, M0)) / (M1 - M0) * m.d, r = rateAt(p.x) * scale * dz;
+          if (r > 0 && Math.random() < r && P.length < 700) P.push({ x: p.x, y: Math.max(66, Math.min(174, p.y + (Math.random() < 0.5 ? -9 : 9))) });
+          if (r < 0 && Math.random() < -r) { P.splice(i, 1); continue; }
+        }
+        if (p.x > 1180) P.splice(i, 1);
+      }
+    }
+    const c = bx; c.clearRect(0, 0, 1200, 260);
+    // pump arrows: more arrows for a stronger pump (1 to 12 across the slider's range)
+    const nArr = Math.max(1, Math.round(1 + 11 * (Math.log10(m.R) - 19) / 5));
+    c.strokeStyle = K.pump; c.fillStyle = K.pump; c.globalAlpha = m.g0 > 0 ? 0.85 : 0.35; c.lineWidth = 3;
+    for (let k = 0; k < nArr; k++) { const x = M0 + (k + 0.5) * (M1 - M0) / nArr; c.beginPath(); c.moveTo(x, 12); c.lineTo(x, MT - 12); c.stroke(); c.beginPath(); c.moveTo(x, MT - 4); c.lineTo(x - 7, MT - 16); c.lineTo(x + 7, MT - 16); c.fill(); }
+    c.globalAlpha = 1; c.font = '15px Inter, system-ui, sans-serif'; c.textAlign = 'right'; c.textBaseline = 'middle'; c.fillText('pump', M0 - 10, 24);
+    // medium
+    c.fillStyle = K.medium; c.strokeStyle = K.edge; c.lineWidth = 2; c.beginPath(); c.roundRect(M0, MT, M1 - M0, MB - MT, 12); c.fill(); c.stroke();
+    // gamma(z)/gamma0 strip
+    const SY = 200, SH = 40;
+    prof.forEach((p, i) => { if (i === 0) return; const x0 = M0 + (M1 - M0) * (i - 1) / (prof.length - 1), x1 = M0 + (M1 - M0) * i / (prof.length - 1); c.fillStyle = K.gain; c.globalAlpha = Math.max(0.06, m.g0 > 0 ? p.g : 0.1); c.fillRect(x0, SY, x1 - x0 + 0.5, SH); });
+    c.globalAlpha = 1; c.strokeStyle = K.line; c.strokeRect(M0, SY, M1 - M0, SH);
+    c.fillStyle = K.dim; c.textAlign = 'right'; c.font = 'italic 17px "STIX Two Text", Georgia, serif'; c.fillText('γ(z)/γ₀', M0 - 10, SY + SH / 2);
+    c.textAlign = 'left'; c.font = '14px Inter, system-ui, sans-serif';
+    c.fillText(m.g0 > 0 ? 'full gain' : 'absorbing', M0 + 6, SY + SH + 14); c.textAlign = 'right'; c.fillText('γ/γ₀ = ' + prof[prof.length - 1].g.toFixed(2) + ' at the output', M1, SY + SH + 14);
+    // the photon flow: an orange band whose opacity is proportional to the local photon-flux density phi(z)
+    const phiAt = (x) => { if (x <= M0) return prof[0].p; if (x >= M1) return prof[prof.length - 1].p; const f = (x - M0) / (M1 - M0) * (prof.length - 1), i = Math.floor(f), u = f - i; const a = prof[i].p, b = prof[Math.min(prof.length - 1, i + 1)].p; return a + (b - a) * u; };
+    const pmax = Math.max(prof[0].p, prof[prof.length - 1].p);
+    c.fillStyle = K.flux;
+    for (let x = 40; x < 1180; x += 6) { const o = 0.06 + 0.74 * phiAt(x + 3) / pmax, edge = Math.min(1, (x - 40) / 50, (1180 - x) / 60); c.globalAlpha = Math.max(0, o * edge); c.fillRect(x, MT + 6, 6.5, MB - MT - 12); }
+    c.globalAlpha = 1;
+    // photons
+    c.fillStyle = K.beam;
+    for (const p of P) { const fade = Math.min(1, (p.x - 40) / 50, (1180 - p.x) / 60); c.globalAlpha = Math.max(0, fade); c.beginPath(); c.arc(p.x, p.y, 4.2, 0, 2 * Math.PI); c.fill(); }
+    c.globalAlpha = 1; c.fillStyle = K.dim; c.textAlign = 'center'; c.font = 'italic 17px "STIX Two Text", Georgia, serif';
+    c.fillText('ϕ(0)', 120, 168); c.fillText('ϕ(d)', 1090, 168);
+    requestAnimationFrame(frame);
+  }
+
+  let state;
+  function refresh() { const r = update(); state = { m: r.m, G: r.G, prof: profile(r.m, 80) }; }
+  document.querySelectorAll('[data-med]').forEach((b) => b.addEventListener('click', () => {
+    med = b.dataset.med; const M = MED[med];
+    $('tsp').value = Math.log10(M.tsp); $('sig').value = Math.log10(M.sig); $('R').value = Math.log10(M.R);
+    refresh();
+  }));
+  ['phin', 'R', 'L', 'tsp', 'sig'].forEach((k) => $(k).addEventListener('input', refresh));
+  refresh();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

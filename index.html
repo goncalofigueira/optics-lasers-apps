@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Optics and Lasers: interactive apps</title>
+<meta name="description" content="Free interactive browser apps for teaching optics and lasers: dispersion, ultrashort pulses, spectral phase, laser gain, oscillators and resonators.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  :root { --ground:#F6F3EC; --main:#1F4E8C; --ink:#1B1F27; --accent:#C8431F; --soft:#5d6170; --card:#fffdf8; --rule:#d9d3c5; color-scheme:light; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--ground); color:var(--ink); font:16px/1.55 Inter, system-ui, sans-serif;
+    background-image:linear-gradient(rgba(31,78,140,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(31,78,140,.06) 1px, transparent 1px); background-size:32px 32px; }
+  .wrap { max-width:1120px; margin:0 auto; padding:48px max(5vw,16px) 64px; }
+  header h1 { font-size:clamp(32px,5vw,48px); line-height:1.05; letter-spacing:-.02em; margin:0 0 12px; }
+  header p { max-width:70ch; margin:0; color:var(--soft); font-size:17px; }
+  .bar { height:6px; width:180px; border-radius:3px; margin:22px 0 8px; background:linear-gradient(90deg,#C8431F,#d9a21f,#3c9a5b,#1f8fb0,#1F4E8C); }
+  h2 { font-size:22px; margin:40px 0 14px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:16px; }
+  a.card { display:flex; flex-direction:column; gap:8px; min-width:0; padding:18px 20px; border-radius:12px; background:var(--card); border:1px solid var(--rule); color:inherit; text-decoration:none; transition:border-color .15s, transform .15s; }
+  a.card:hover, a.card:focus-visible { border-color:var(--main); transform:translateY(-2px); }
+  a.card b { font-size:18px; line-height:1.25; }
+  a.card span { color:var(--soft); font-size:15px; }
+  a.card em { font-style:normal; font-size:13px; font-weight:600; color:var(--main); margin-top:auto; }
+  footer { margin-top:48px; padding-top:20px; border-top:1px solid var(--rule); color:var(--soft); font-size:14px; }
+  footer a { color:var(--main); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Optics and Lasers: interactive apps</h1>
+    <p>Small browser simulations made for the course <i>Optics and Lasers</i> (MSc in Engineering Physics, Técnico Lisboa). Each runs on its own, on a laptop or a phone, with no installation. Several come with a worksheet for students. Notation follows Saleh &amp; Teich, <i>Fundamentals of Photonics</i>.</p>
+    <div class="bar"></div>
+  </header>
+
+  <h2>Dispersion and ultrashort pulses</h2>
+  <div class="grid">
+    <a class="card" href="apps/prism-bench/"><b>Prism Bench</b><span>Rotate a dispersing prism and watch Snell's law split light into its colours, with measured dispersion data for eleven materials.</span><em>Refraction · n(λ)</em></a>
+    <a class="card" href="apps/dispersion-diagram-explorer/"><b>Dispersion Diagram Explorer</b><span>β(ω) for real glasses: the chord gives the phase velocity, the tangent the group velocity, the curvature the GVD.</span><em>Phase and group velocity · worksheet</em></a>
+    <a class="card" href="apps/spectral-phase-lab/"><b>Spectral Phase Lab</b><span>Give the frequency components of a pulse a spectral phase and watch where they add up: delay, chirp and third-order dispersion.</span><em>Spectral phase · worksheet</em></a>
+    <a class="card" href="apps/anatomy-of-a-laser-pulse/"><b>Anatomy of a laser pulse</b><span>One pulse seen three ways: field in time, spectrum, and the spectrogram that shows which frequencies arrive when.</span><em>Time, frequency and chirp · worksheet</em></a>
+    <a class="card" href="apps/pulse-propagation-dispersion/"><b>Pulse propagation in a material</b><span>Send a Gaussian pulse through glass: the spectrum stays the same, but the pulse stretches, chirps, or first gets shorter.</span><em>GVD and broadening · worksheet</em></a>
+  </div>
+
+  <h2>Lasers</h2>
+  <div class="grid">
+    <a class="card" href="apps/two-level-pumping/"><b>Pumping two levels</b><span>Turn the knobs and watch the populations settle, with the rate-equation averages and one random realization.</span><em>Rate equations · worksheet</em></a>
+    <a class="card" href="apps/laser-amplifier/"><b>Laser amplifier: gain and saturation</b><span>Pump the medium, send in a beam, and see the gain fall as the input approaches the saturation flux.</span><em>Gain saturation · worksheet</em></a>
+    <a class="card" href="apps/laser-oscillator/"><b>Laser oscillator</b><span>Pump the atoms, choose the output mirror and watch light build up; above threshold the gain clamps at the losses.</span><em>Threshold and output · worksheet</em></a>
+    <a class="card" href="apps/resonator-mode-explorer/"><b>Resonator mode explorer</b><span>Change the mirrors and their separation and watch the Gaussian mode re-fit itself to the mirror surfaces.</span><em>Stability and Gaussian modes · worksheet</em></a>
+  </div>
+
+  <footer>
+    © 2026 Gonçalo Figueira · <i>Optics and Lasers</i>, MSc in Engineering Physics, Técnico Lisboa.<br>
+    Code under the <a href="LICENSE">MIT licence</a>; texts and worksheets under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Suggestions and improvements are welcome: open an issue or a pull request on <a href="https://github.com/goncalofigueira/optics-lasers-apps">GitHub</a>.
+  </footer>
+</div>
+</body>
+</html>

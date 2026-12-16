@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Anatomy of a laser pulse: time, frequency and chirp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=STIX+Two+Text:ital,wght@0,400;1,400&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #F5F7FA; --panel: #FFFFFF; --ink: #14213D; --dim: #556070; --line: #D7DDE5; --grid: #EEF1F5;
+  --env: #14213D; --field: #2F6DB0; --phase: #C2410C; --gd: #FFFFFF; --focus: #1D5FD0; --ok: #0F6E68; --warn: #A65F00;
+  box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0E1726; --panel: #152033; --ink: #E6EDF5; --dim: #A3AFBF; --line: #2A3850; --grid: #1E2B42;
+    --env: #E6EDF5; --field: #5FA8FF; --phase: #FF9F57; --focus: #8AB4FF; --ok: #4FD1C5; --warn: #F2B544;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0E1726; --panel: #152033; --ink: #E6EDF5; --dim: #A3AFBF; --line: #2A3850; --grid: #1E2B42;
+  --env: #E6EDF5; --field: #5FA8FF; --phase: #FF9F57; --focus: #8AB4FF; --ok: #4FD1C5; --warn: #F2B544;
+}
+*, *::before, *::after { box-sizing: inherit; }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.45; }
+.wrap { max-width: 1320px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+header h1 { margin: 0; font-size: clamp(1.6rem, 3.2vw, 2.3rem); line-height: 1.15; letter-spacing: -0.01em; }
+header p { margin: 0.4rem 0 0; color: var(--dim); max-width: 78ch; }
+.m { font-family: "STIX Two Text", Georgia, "Times New Roman", serif; font-size: 1.1em; }
+.m i { font-style: italic; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 1rem 1.1rem; }
+.card h2 { margin: 0 0 0.5rem; font-size: 1.05rem; }
+canvas { display: block; width: 100%; height: auto; }
+.views { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; margin-top: 1.25rem; }
+@media (max-width: 860px) { .views { grid-template-columns: 1fr; } }
+.controls { margin-top: 1.25rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.2rem 1.6rem; }
+@media (max-width: 960px) { .controls { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 620px) { .controls { grid-template-columns: 1fr; } }
+.controls h2 { grid-column: 1 / -1; }
+.ctrl { margin-bottom: 0.8rem; }
+.ctrl .row { display: flex; justify-content: space-between; align-items: baseline; gap: 0.8rem; flex-wrap: wrap; }
+.ctrl label, .ctrl .lab { font-weight: 600; }
+.ctrl output { font-variant-numeric: tabular-nums; color: var(--dim); }
+input[type=range] { width: 100%; margin: 0.35rem 0 0; height: 28px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; flex-wrap: wrap; }
+.seg button { border: 0; border-radius: 0; }
+button { font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 0.45rem 0.8rem; min-height: 44px; cursor: pointer; }
+button:hover { border-color: var(--focus); }
+button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.presets { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.2rem; }
+.numbers { margin-top: 1.25rem; }
+.read { display: grid; gap: 0.6rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 720px) { .read { grid-template-columns: 1fr 1fr; } }
+.read div { border: 1px solid var(--line); border-radius: 12px; padding: 0.4rem 0.6rem; }
+.read span { color: var(--dim); font-size: 0.82rem; display: block; }
+.read b { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.tag { margin: 0.5rem 0 0; padding: 0.5rem 0.65rem; border-radius: 10px; font-weight: 600; font-size: 0.92rem; }
+.tag.tl { background: color-mix(in srgb, var(--ok) 15%, transparent); }
+.tag.ch { background: color-mix(in srgb, var(--warn) 18%, transparent); }
+.legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.85rem; color: var(--dim); margin-top: 0.35rem; }
+.legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.sw { width: 18px; height: 3px; display: inline-block; border-radius: 2px; }
+.help { margin-top: 1.25rem; display: grid; gap: 0.75rem; }
+.help details { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 0.2rem 1.1rem; }
+.help summary { cursor: pointer; font-weight: 700; padding: 0.7rem 0; min-height: 44px; display: flex; align-items: center; }
+.help details[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 0.6rem; }
+.help ul, .help ol { margin: 0 0 0.9rem; padding-left: 1.3rem; }
+.help li { margin: 0.35rem 0; }
+.help details details { border-radius: 10px; padding: 0 0.8rem; margin: 0.35rem 0 0.6rem; background: color-mix(in srgb, var(--dim) 5%, var(--panel)); }
+.help details details summary { font-weight: 600; min-height: 40px; padding: 0.4rem 0; font-size: 0.95rem; }
+.note { font-size: 0.85rem; color: var(--dim); margin: 0.4rem 0 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Anatomy of a laser pulse</h1>
+    <p>One pulse, seen three ways: its field in time, its spectrum, and the spectrogram that shows which frequencies arrive when. Keep the spectrum fixed and change only its phase to see how chirp stretches and reshapes the pulse.</p>
+  </header>
+
+  <div class="help">
+    <details>
+      <summary>How to use this simulator</summary>
+      <ul>
+        <li><b>Spectrum shape and width <span class="m">Δ<i>ν</i></span>:</b> the spectral intensity of the pulse (Gaussian, sech² or flat-top) and its full width at half maximum. These fix the shortest possible pulse, the transform limit.</li>
+        <li><b>Centre wavelength:</b> sets the carrier frequency. It matters for how many optical cycles fit in the pulse.</li>
+        <li><b>Group delay dispersion (GDD):</b> a medium multiplies the spectrum by <span class="m">e<sup>−i<i>φ</i>(Ω)</sup></span> with <span class="m"><i>φ</i>(Ω) = ½ GDD Ω²</span>, so the spectral phase is <span class="m">−½ GDD Ω²</span>. It delays some colours relative to others and gives a linear chirp. Positive GDD (as in glass) sends the red first: an up-chirp. The spectral and temporal phases then have opposite curvatures.</li>
+        <li><b>Third-order dispersion (TOD):</b> adds <span class="m">TOD Ω³/6</span> to <span class="m"><i>φ</i></span>. It makes the pulse asymmetric, with satellite pulses on one side.</li>
+        <li><b>Delay (linear spectral phase):</b> adds <span class="m"><i>τ</i>Ω</span> to <span class="m"><i>φ</i></span>, so the spectral phase gains a straight line of slope <span class="m">−<i>τ</i></span>. The pulse shifts in time by <span class="m"><i>τ</i></span> without changing shape: the Fourier shift theorem. It is set in units of the transform-limited duration.</li>
+        <li><b>Carrier–envelope phase:</b> where the carrier peaks sit under the envelope. Visible for short pulses.</li>
+        <li><b>Spectrogram gate:</b> the width of the time window used to build the spectrogram. Narrow gates show timing sharply but blur frequency, and wide gates the opposite.</li>
+        <li><b>Time: intensity and phase (top left):</b> the temporal intensity and the temporal phase, on the same time axis as the spectrogram below it.</li>
+        <li><b>Field and envelope (top right):</b> the electric field inside its envelope on a dark background, coloured by instantaneous frequency from red (low) to blue (high). By default the carrier is drawn slowed down, so that the changing spacing of the cycles in a chirped pulse can be seen; “True carrier” shows the real optical frequency, where the change is only a few percent.</li>
+        <li><b>Spectrogram (bottom left):</b> frequency against time, brighter where there is more light. The white line is the instantaneous frequency <span class="m"><i>ν</i>(<i>t</i>)</span>; the dashed line is the group delay <span class="m"><i>τ</i><sub>g</sub>(<i>ν</i>)</span>.</li>
+        <li><b>Spectrum: intensity and phase (bottom right):</b> the spectral intensity (filled) and the spectral phase (orange), on the same frequency axis as the spectrogram beside it.</li>
+        <li><b>Numbers on the graphs:</b> the pulse duration Δ<i>t</i> (FWHM) is marked on the time intensity, the spectral width Δ<i>ν</i> on the spectrum, and the box on the spectrogram gives the time–bandwidth product, the stretch over the transform limit and the chirp parameter <span class="m"><i>a</i> = <i>φ</i>″<i>τ</i>²/2</span> (Saleh's Gaussian chirp parameter, with <i>τ</i> = Δ<i>t</i>/√(2 ln 2)).</li>
+      </ul>
+      <p class="note" style="margin-bottom:0.9rem">Model: the pulse is built in the spectral domain and Fourier-transformed, with fields written as e<sup>+i<i>ωt</i></sup> as in Saleh &amp; Teich, so a dispersive medium multiplies the spectrum by e<sup>−i<i>φ</i>(ω)</sup>. Many ultrafast texts write e<sup>−i<i>ωt</i></sup> instead; then both phases change sign, but they still have opposite curvatures. Frequencies are shown relative to the centre frequency <i>ν</i>₀. The colours in the field panel are stretched across the pulse's bandwidth, so they exaggerate the real colour change.</p>
+    </details>
+    <details>
+      <summary>Worksheet</summary>
+      <ol>
+        <li><b>Transform limit.</b> With a Gaussian spectrum and zero phase, read Δ<i>t</i> and Δ<i>ν</i>. Check that their product is 0.441. What does the spectrogram look like?</li>
+        <li><b>Adding chirp.</b> Add positive GDD. Which readouts change, and which stay the same? Describe the spectrogram and the colours in the time panel. Repeat with negative GDD.
+          <details><summary>Hint</summary><p>The spectrum does not change at all; only the phase does. The tilt of the spectrogram shows the order in which the colours arrive.</p></details></li>
+        <li><b>How much longer?</b> For a Gaussian pulse, check the stretched duration against <span class="m">Δ<i>t</i> = Δ<i>t</i>₀ √(1 + (4 ln 2 · GDD/Δ<i>t</i>₀²)²)</span>.</li>
+        <li><b>Short pulses are fragile.</b> Apply 500 fs² of GDD to a 10 fs pulse and to a 100 fs pulse. Which is stretched more, and by how much? Why?
+          <details><summary>Hint</summary><p>The stretch depends on GDD/Δ<i>t</i>₀²: ten times shorter means a hundred times more sensitive.</p></details></li>
+        <li><b>Third-order dispersion.</b> Remove the GDD and add TOD. Where do the satellite pulses appear, before or after the main pulse? Change the sign of TOD. Use the group-delay curve to explain the shape.
+          <details><summary>Hint</summary><p>With TOD the group delay is a parabola in frequency: both the red and the blue wings arrive late (or both early), and they beat with each other.</p></details></li>
+        <li><b>Spectrum shapes.</b> Compare the transform limits of the Gaussian, sech² and flat-top spectra. Why does the flat-top spectrum give side lobes in time?</li>
+        <li><b>Few-cycle pulses.</b> Make the spectrum very wide and turn the carrier–envelope phase. When does it change the pulse visibly, and why only then?</li>
+        <li><b>The spectrogram gate.</b> For a strongly chirped pulse, make the gate very short and then very long. How does the picture change? Which gate shows the chirp most clearly?
+          <details><summary>Hint</summary><p>A gate can't be sharp in time and in frequency at once: its own time–bandwidth product is fixed.</p></details></li>
+        <li><b>Shift theorem.</b> With a transform-limited pulse, add a delay. What happens to the pulse, the spectral intensity and the spectral phase? Which quantity tells you the delay? Then add GDD as well: is the shape of the pulse affected by the delay?
+          <details><summary>Hint</summary><p>A delay <span class="m"><i>τ</i></span> multiplies the spectrum by e<sup>−i<i>ω</i><i>τ</i></sup>: a linear spectral phase whose slope is the delay. The spectral intensity, the duration and the chirp do not change.</p></details></li>
+        <li><b>Two curves.</b> For a strong chirp, the instantaneous frequency and the group delay lie on top of each other. For a weak chirp they do not. Why?</li>
+      </ol>
+    </details>
+  </div>
+
+  <div class="views">
+    <section class="card" aria-labelledby="iTitle">
+      <h2 id="iTitle">Time: intensity and phase</h2>
+      <canvas id="ci" width="600" height="260" role="img" aria-label="Temporal intensity of the pulse and its temporal phase, on the same time axis as the spectrogram below."></canvas>
+      <div class="legend" aria-hidden="true"><span><i class="sw" style="background:var(--field);height:8px;opacity:.5"></i>intensity</span><span><i class="sw" style="background:var(--phase)"></i>phase</span></div>
+    </section>
+    <section class="card" aria-labelledby="tTitle">
+      <h2 id="tTitle">Field and envelope</h2>
+      <canvas id="ct" width="600" height="260" role="img" aria-label="The electric field of the pulse against time inside its envelope, coloured by instantaneous frequency, on a dark background."></canvas>
+      <div class="seg" role="group" aria-label="How the carrier is drawn" style="margin-top:0.5rem"><button type="button" data-car="slow" aria-pressed="true">Slowed carrier</button><button type="button" data-car="true" aria-pressed="false">True carrier</button></div>
+    </section>
+    <section class="card" aria-labelledby="sTitle">
+      <h2 id="sTitle">Spectrogram: which frequencies arrive when</h2>
+      <canvas id="cs" width="600" height="420" role="img" aria-label="Spectrogram: frequency against time, bright where the pulse has energy; a transform-limited pulse is an upright spot and a chirped pulse a tilted one."></canvas>
+      <div class="legend" aria-hidden="true"><span><i class="sw" style="background:#FFFFFF;outline:1px solid var(--line)"></i>instantaneous frequency</span><span><i class="sw" style="background:repeating-linear-gradient(90deg,#FFFFFF 0 5px,transparent 5px 9px);outline:1px solid var(--line)"></i>group delay</span></div>
+    </section>
+    <section class="card" aria-labelledby="fTitle">
+      <h2 id="fTitle">Spectrum: intensity and phase</h2>
+      <canvas id="cf" width="600" height="420" role="img" aria-label="Spectral intensity and spectral phase against frequency, on the same frequency axis as the spectrogram."></canvas>
+      <div class="legend" aria-hidden="true"><span><i class="sw" style="background:var(--field);height:8px;opacity:.5"></i>intensity</span><span><i class="sw" style="background:var(--phase)"></i>phase</span></div>
+    </section>
+  </div>
+  <p class="note" id="carrierNote"></p>
+
+  <p class="sr" id="summary" aria-live="polite"></p>
+
+  <section class="card controls" aria-labelledby="cTitle">
+    <h2 id="cTitle">Controls</h2>
+    <div class="ctrl"><div class="row"><span class="lab">Spectrum shape</span></div>
+      <div class="seg" role="group" aria-label="Spectrum shape" style="margin-top:0.35rem"><button type="button" data-sh="gauss" aria-pressed="true">Gaussian</button><button type="button" data-sh="sech" aria-pressed="false">sech²</button><button type="button" data-sh="flat" aria-pressed="false">Flat-top</button></div></div>
+    <div class="ctrl"><div class="row"><label for="bw">Spectral width Δ<span class="m"><i>ν</i></span></label><output id="bwo"></output></div><input id="bw" type="range" min="0" max="2.2" step="0.01" value="1"></div>
+    <div class="ctrl"><div class="row"><label for="lam">Centre wavelength</label><output id="lamo"></output></div><input id="lam" type="range" min="400" max="1600" step="1" value="800"></div>
+    <div class="ctrl"><div class="row"><label for="gdd">Group delay dispersion</label><output id="gddo"></output></div><input id="gdd" type="range" min="-1" max="1" step="0.002" value="0"></div>
+    <div class="ctrl"><div class="row"><label for="tod">Third-order dispersion</label><output id="todo"></output></div><input id="tod" type="range" min="-1" max="1" step="0.002" value="0"></div>
+    <div class="ctrl"><div class="row"><label for="gd">Delay (linear spectral phase)</label><output id="gdo"></output></div><input id="gd" type="range" min="-10" max="10" step="0.02" value="0"></div>
+    <div class="ctrl"><div class="row"><label for="cep">Carrier–envelope phase</label><output id="cepo"></output></div><input id="cep" type="range" min="0" max="6.283" step="0.01" value="0"></div>
+    <div class="ctrl"><div class="row"><label for="gate">Spectrogram gate</label><output id="gateo"></output></div><input id="gate" type="range" min="0.25" max="4" step="0.01" value="1"></div>
+    <div class="presets" role="group" aria-label="Example pulses">
+      <button type="button" data-pr="tl">Transform-limited</button>
+      <button type="button" data-pr="up">Up-chirped</button>
+      <button type="button" data-pr="down">Down-chirped</button>
+      <button type="button" data-pr="tod">Third-order dispersion</button>
+      <button type="button" data-pr="delay">Delayed pulse</button>
+      <button type="button" data-pr="few">Few-cycle pulse</button>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const N = 2048, CNM = 299.792458;                     // c in nm/fs
+  let shape = 'gauss', slowCarrier = true;
+  const css = () => { const s = getComputedStyle(document.documentElement), g = (k) => s.getPropertyValue(k).trim(); return { ink: g('--ink'), dim: g('--dim'), line: g('--line'), grid: g('--grid'), env: g('--env'), field: g('--field'), phase: g('--phase'), panel: g('--panel') }; };
+  let K = css();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { K = css(); schedule(); });
+
+  // In-place radix-2 FFT on separate real/imaginary arrays; sign -1 forward, +1 inverse (unnormalized).
+  function fft(re, im, sign) {
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) { let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+    for (let len = 2; len <= n; len <<= 1) {
+      const ang = sign * 2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+      for (let i = 0; i < n; i += len) { let cr = 1, ci = 0; for (let k = 0; k < len / 2; k++) { const a = i + k, b = a + len / 2, xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr; re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi; const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } }
+    }
+  }
+  const mapSym = (s, max) => Math.sign(s) * max * s * s;   // finer control near zero
+
+  function settings() {
+    const bw = Math.pow(10, +$('bw').value) * 1e-3;       // spectral FWHM in 1/fs (slider: 1 to 160 THz)
+    return { bw, lam: +$('lam').value, gdd: mapSym(+$('gdd').value, 20000), tod: mapSym(+$('tod').value, 400000), gdRel: +$('gd').value, gd: 0, cep: +$('cep').value, gate: +$('gate').value };
+  }
+  function ampl(f, bw) {                                  // spectral field amplitude at offset f (1/fs)
+    if (shape === 'gauss') return Math.exp(-2 * Math.LN2 * (f / bw) ** 2);
+    if (shape === 'sech') return 1 / Math.cosh(1.7627 * f / bw);
+    return Math.exp(-0.5 * Math.LN2 * Math.pow(2 * Math.abs(f) / bw, 10));
+  }
+  // Build the pulse: E(Omega) = A e^{-i phi}, a(t) = sum E(Omega) e^{+i Omega t}; returns centred time arrays and the spectrum.
+  function build(s, withPhase) {
+    const F = 24 * s.bw, dt = 1 / F, T = N * dt, re = new Float64Array(N), im = new Float64Array(N), f = new Float64Array(N), A = new Float64Array(N), ph = new Float64Array(N);
+    for (let k = 0; k < N; k++) {
+      const fk = (k < N / 2 ? k : k - N) / T, W = 2 * Math.PI * fk, a = ampl(fk, s.bw), p = withPhase ? s.gd * W + s.gdd / 2 * W * W + s.tod / 6 * W * W * W : 0;
+      f[k] = fk; A[k] = a; ph[k] = -p; re[k] = a * Math.cos(-p); im[k] = a * Math.sin(-p);   // ph: the spectral phase arg E(Omega) = -phi
+    }
+    fft(re, im, +1);
+    const t = new Float64Array(N), ar = new Float64Array(N), ai = new Float64Array(N);
+    for (let n = 0; n < N; n++) { const src = (n + N / 2) % N; t[n] = (n - N / 2) * dt; ar[n] = re[src]; ai[n] = im[src]; }
+    const fs = new Float64Array(N), As = new Float64Array(N), Ps = new Float64Array(N);
+    for (let k = 0; k < N; k++) { const src = (k + N / 2) % N; fs[k] = f[src]; As[k] = A[src]; Ps[k] = ph[src]; }
+    return { t, ar, ai, dt, fs, As, Ps, df: 1 / T };
+  }
+  // Full width at half maximum: returns the two half-maximum crossings [xa, xb] of the main peak.
+  function halfMax(x, y) {
+    let m = 0, im = 0; for (let i = 0; i < y.length; i++) if (y[i] > m) { m = y[i]; im = i; }
+    const h = m / 2; let a = im, b = im;
+    while (a > 0 && y[a] > h) a--; while (b < y.length - 1 && y[b] > h) b++;
+    const xa = x[a] + (x[a + 1] - x[a]) * (h - y[a]) / (y[a + 1] - y[a]), xb = x[b - 1] + (x[b] - x[b - 1]) * (y[b - 1] - h) / (y[b - 1] - y[b]);
+    return [xa, xb];
+  }
+  const fwhm = (x, y) => { const [a, b] = halfMax(x, y); return b - a; };
+  // Saleh's chirp parameter a = phi''(t) tau^2 / 2, with tau the 1/e half-width of the field envelope (FWHM / sqrt(2 ln 2)),
+  // from a quadratic fit of the temporal phase over the central half-maximum region.
+  function chirpParam(P, I, dt) {
+    let m = 0, im = 0; for (let n = 0; n < N; n++) if (I[n] > m) { m = I[n]; im = n; }
+    const ph = new Float64Array(N); ph[0] = Math.atan2(P.ai[0], P.ar[0]);
+    for (let n = 1; n < N; n++) ph[n] = ph[n - 1] + Math.atan2(P.ar[n - 1] * P.ai[n] - P.ai[n - 1] * P.ar[n], P.ar[n - 1] * P.ar[n] + P.ai[n - 1] * P.ai[n]);
+    let S0 = 0, S1 = 0, S2 = 0, S3 = 0, S4 = 0, Y0 = 0, Y1 = 0, Y2 = 0;
+    for (let n = 0; n < N; n++) { const u = P.t[n] - P.t[im]; if (Math.abs(u) > dt / 2) continue; const y = ph[n]; S0++; S1 += u; S2 += u * u; S3 += u ** 3; S4 += u ** 4; Y0 += y; Y1 += u * y; Y2 += u * u * y; }
+    if (S0 < 5) return 0;
+    const M = [[S0, S1, S2], [S1, S2, S3], [S2, S3, S4]], V = [Y0, Y1, Y2];
+    const det = (A) => A[0][0] * (A[1][1] * A[2][2] - A[1][2] * A[2][1]) - A[0][1] * (A[1][0] * A[2][2] - A[1][2] * A[2][0]) + A[0][2] * (A[1][0] * A[2][1] - A[1][1] * A[2][0]);
+    const D = det(M), M2 = M.map((r, i) => [r[0], r[1], V[i]]), c2 = det(M2) / D, tau = dt / Math.sqrt(2 * Math.LN2);
+    return c2 * tau * tau;
+  }
+  const extent = (x, y, frac) => { let m = 0; for (const v of y) m = Math.max(m, v); let a = 0, b = y.length - 1; while (a < b && y[a] < frac * m) a++; while (b > a && y[b] < frac * m) b--; return [x[a], x[b]]; };
+
+  // Rainbow for relative frequency u in [-1, 1]: red (low) to blue (high).
+  function rainbow(u) { const w = 650 - 210 * (Math.max(-1, Math.min(1, u)) + 1) / 2; let r = 0, g = 0, b = 0;
+    if (w < 490) { g = (w - 440) / 50; b = 1; } else if (w < 510) { g = 1; b = -(w - 510) / 20; } else if (w < 580) { r = (w - 510) / 70; g = 1; } else { r = 1; g = -(w - 645) / 65; }
+    return [r, Math.max(0, g), b].map((v) => Math.round(255 * Math.pow(Math.max(0, v), 0.8))); }
+  // Colour map for the spectrogram (dark to bright).
+  const CMAP = [[0, [4, 6, 30]], [0.25, [66, 10, 104]], [0.5, [147, 38, 103]], [0.75, [221, 81, 58]], [1, [252, 255, 164]]];
+  function cmap(v) { v = Math.max(0, Math.min(1, v)); for (let i = 1; i < CMAP.length; i++) if (v <= CMAP[i][0]) { const [a, ca] = CMAP[i - 1], [b, cb] = CMAP[i], u = (v - a) / (b - a); return ca.map((c, j) => Math.round(c + (cb[j] - c) * u)); } return CMAP[4][1]; }
+
+  function fit(c, w, h) { const r = Math.min(2, window.devicePixelRatio || 1); c.width = w * r; c.height = h * r; const x = c.getContext('2d'); x.setTransform(r, 0, 0, r, 0, 0); return x; }
+  const tx = fit($('ct'), 600, 260), ix = fit($('ci'), 600, 260), sx = fit($('cs'), 600, 420), fx = fit($('cf'), 600, 420);
+  const SG = document.createElement('canvas'), SW = 220, SH = 140; SG.width = SW; SG.height = SH; const sgx = SG.getContext('2d');
+
+  const fmtT = (v) => v >= 1000 ? (v / 1000).toPrecision(3) + ' ps' : v.toPrecision(3) + ' fs';
+  function update() {
+    // The delay is set in units of the transform-limited duration, so build that pulse first.
+    const s = settings(), P0 = build(s, false), I0a = P0.ar.map((r, i) => r * r + P0.ai[i] * P0.ai[i]); s.gd = s.gdRel * fwhm(P0.t, I0a);
+    const P = build(s, true);
+    document.querySelectorAll('[data-sh]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sh === shape)));
+    const nu0 = CNM / s.lam;                                 // 1/fs
+    $('bwo').textContent = (s.bw * 1e3).toPrecision(3) + ' THz (Δλ ≈ ' + (s.lam * s.lam * s.bw / CNM).toPrecision(3) + ' nm)';
+    $('lamo').textContent = s.lam + ' nm'; $('gddo').textContent = Math.round(s.gdd) + ' fs²'; $('todo').textContent = Math.round(s.tod) + ' fs³'; $('gdo').textContent = (s.gd >= 0 ? '+' : '−') + Math.abs(s.gd).toPrecision(3) + ' fs';
+    $('cepo').textContent = (s.cep / Math.PI).toFixed(2) + ' π'; $('gateo').textContent = s.gate.toFixed(2) + ' × transform limit';
+    const I = P.ar.map((r, i) => r * r + P.ai[i] * P.ai[i]), I0 = P0.ar.map((r, i) => r * r + P0.ai[i] * P0.ai[i]), S = P.As.map((a) => a * a);
+    const dt = fwhm(P.t, I), dt0 = fwhm(P0.t, I0), dn = fwhm(P.fs, S);
+    const ca = chirpParam(P, I, dt), chirped = dt / dt0 > 1.02;
+    const stateText = !chirped ? 'Transform-limited: all frequencies arrive together' : Math.abs(s.gdd) >= Math.abs(s.tod) / (2 * Math.PI * dn * 3) ? (s.gdd > 0 ? 'Up-chirped: red arrives first' : 'Down-chirped: blue arrives first') : 'Third-order dispersion: asymmetric, with satellites';
+    const delayText = Math.abs(s.gd) > 0.05 * dt0 ? ' · delayed by ' + s.gd.toPrecision(3) + ' fs' : '';
+    const nums = { dt, dt0, dn, ca, chirped, stateText: stateText + delayText };
+    $('summary').textContent = 'Duration ' + fmtT(dt) + ', spectral width ' + (dn * 1e3).toPrecision(3) + ' THz, time-bandwidth product ' + (dt * dn).toFixed(3) + ', ' + (dt / dt0).toFixed(2) + ' times the transform limit, chirp parameter ' + ca.toFixed(2) + '. ' + stateText + '.';
+    // display windows
+    let [ta, tb] = extent(P.t, I, 2e-3); ta = Math.min(ta, -1.5 * dt0); tb = Math.max(tb, 1.5 * dt0); const tw = tb - ta, tc = (ta + tb) / 2; ta = tc - 0.6 * tw; tb = tc + 0.6 * tw;
+    let [fa, fb] = extent(P.fs, S, 2e-3); const fw = fb - fa; fa -= 0.15 * fw; fb += 0.15 * fw;
+    drawIntensity(P, I, ta, tb, nums);
+    drawTime(P, I, s, nu0, ta, tb, fa, fb);
+    drawSpectrogram(P, I, S, s, dt0, ta, tb, fa, fb, nums);
+    drawSpectrum(P, S, fa, fb, nums);
+  }
+
+  const lerpC = (P, t) => { const x = (t - P.t[0]) / P.dt, i = Math.max(0, Math.min(N - 2, Math.floor(x))), u = x - i; return [P.ar[i] + (P.ar[i + 1] - P.ar[i]) * u, P.ai[i] + (P.ai[i + 1] - P.ai[i]) * u]; };
+  function instF(P, t) { const [r1, i1] = lerpC(P, t - P.dt / 2), [r2, i2] = lerpC(P, t + P.dt / 2); return Math.atan2(r1 * i2 - i1 * r2, r1 * r2 + i1 * i2) / (2 * Math.PI * P.dt); }
+  function axisT(ctx, L, R, B, ta, tb, w, h, col) {
+    col = col || K.dim; ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(L, B); ctx.lineTo(R, B); ctx.stroke();
+    const span = tb - ta, step = Math.pow(10, Math.floor(Math.log10(span / 4))) * ([1, 2, 5].find((m) => span / (Math.pow(10, Math.floor(Math.log10(span / 4))) * m) <= 8) || 10);
+    ctx.fillStyle = col; ctx.font = '13px Inter, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (let v = Math.ceil(ta / step) * step; v <= tb; v += step) { const x = L + (v - ta) / span * (R - L); ctx.beginPath(); ctx.moveTo(x, B); ctx.lineTo(x, B + 5); ctx.stroke(); ctx.fillText(String(Math.round(v)), x, B + 7); }
+    ctx.fillText('time (fs)', (L + R) / 2, h - 18);
+  }
+  // Top left: temporal intensity and phase, on the spectrogram's time axis.
+  function drawIntensity(P, I, ta, tb, nums) {
+    const c = ix, L = 50, R = 585, T = 12, B = 210, X = (t) => L + (t - ta) / (tb - ta) * (R - L);
+    c.clearRect(0, 0, 600, 260);
+    let m = 0, im = 0; for (let n = 0; n < N; n++) if (I[n] > m) { m = I[n]; im = n; }
+    c.fillStyle = K.field; c.globalAlpha = 0.35; c.beginPath(); c.moveTo(L, B);
+    for (let px = L; px <= R; px += 2) { const t = ta + (px - L) / (R - L) * (tb - ta), [r, i] = lerpC(P, t); c.lineTo(px, B - (r * r + i * i) / m * (B - T)); }
+    c.lineTo(R, B); c.closePath(); c.fill(); c.globalAlpha = 1;
+    // unwrapped temporal phase, relative to its value at the peak, where the pulse has light
+    const ph = new Float64Array(N); ph[0] = Math.atan2(P.ai[0], P.ar[0]);
+    for (let n = 1; n < N; n++) ph[n] = ph[n - 1] + Math.atan2(P.ar[n - 1] * P.ai[n] - P.ai[n - 1] * P.ar[n], P.ar[n - 1] * P.ar[n] + P.ai[n - 1] * P.ai[n]);
+    const p0 = ph[im]; let pa = Infinity, pb = -Infinity;
+    for (let n = 0; n < N; n++) if (P.t[n] >= ta && P.t[n] <= tb && I[n] > 0.01 * m) { pa = Math.min(pa, ph[n] - p0); pb = Math.max(pb, ph[n] - p0); }
+    if (pb - pa < 1) { const mid = (pa + pb) / 2; pa = mid - 1; pb = mid + 1; }
+    c.strokeStyle = K.phase; c.lineWidth = 2.5; c.beginPath(); let on = false;
+    for (let n = 0; n < N; n++) { const t = P.t[n]; if (t < ta || t > tb || I[n] < 0.01 * m) { on = false; continue; } const y = B - 6 - (ph[n] - p0 - pa) / (pb - pa) * (B - T - 12); on ? c.lineTo(X(t), y) : c.moveTo(X(t), y); on = true; }
+    c.stroke();
+    c.fillStyle = K.phase; c.font = '13px Inter, system-ui, sans-serif'; c.textAlign = 'right'; c.textBaseline = 'top'; c.fillText('phase span ' + (pb - pa).toFixed(1) + ' rad', R, T);
+    // the FWHM, drawn on the curve: a double arrow at half maximum between the two crossings
+    const [ha, hb] = halfMax(P.t, I), yh = B - 0.5 * (B - T), xa = X(ha), xb = X(hb);
+    c.strokeStyle = K.ink; c.fillStyle = K.ink; c.lineWidth = 2; c.beginPath(); c.moveTo(xa, yh); c.lineTo(xb, yh); c.stroke();
+    for (const [x, d] of [[xa, 1], [xb, -1]]) { c.beginPath(); c.moveTo(x, yh); c.lineTo(x + 9 * d, yh - 5); c.lineTo(x + 9 * d, yh + 5); c.fill(); }
+    c.font = '600 14px Inter, system-ui, sans-serif'; c.textBaseline = 'bottom';
+    const lab = 'Δt = ' + fmtT(nums.dt), w = c.measureText(lab).width, xm = (xa + xb) / 2;
+    c.textAlign = xb - xa > w + 10 ? 'center' : 'left'; c.fillText(lab, xb - xa > w + 10 ? xm : xb + 8, yh - 6);
+    c.strokeStyle = K.dim; c.setLineDash([4, 5]); c.lineWidth = 1.5; c.beginPath(); c.moveTo(X(0), T); c.lineTo(X(0), B); c.stroke(); c.setLineDash([]);
+    c.fillStyle = K.dim; c.font = '12px Inter, system-ui, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText('t = 0', X(0) + 4, T + 2);
+    axisT(c, L, R, B + 8, ta, tb, 600, 260);
+  }
+  // Top right: the field inside its envelope on a dark ground, coloured by instantaneous frequency.
+  function drawTime(P, I, s, nu0, ta, tb, fa, fb) {
+    const c = tx, W = 600, H = 260, L = 50, R = 585, T = 12, B = 210, mid = (T + B) / 2, amp = (B - T) / 2 - 6, X = (t) => L + (t - ta) / (tb - ta) * (R - L);
+    c.clearRect(0, 0, W, H); c.fillStyle = '#2A3A52'; c.beginPath(); c.roundRect(0, 0, W, H, 12); c.fill();
+    c.strokeStyle = 'rgba(230,237,245,0.18)'; c.lineWidth = 1; c.beginPath(); c.moveTo(L, mid); c.lineTo(R, mid); c.stroke();
+    let m = 0; for (const v of I) m = Math.max(m, v); const sc = amp / Math.sqrt(m);
+    const fmax = Math.max(Math.abs(fa), Math.abs(fb));
+    for (let px = L; px < R; px += 1) {
+      const t = ta + (px - L) / (R - L) * (tb - ta), [r, i] = lerpC(P, t), e = Math.hypot(r, i) * sc;
+      if (e < 0.5) continue;
+      const [cr, cg, cb] = rainbow(instF(P, t) / (0.5 * fmax)); c.fillStyle = 'rgba(' + cr + ',' + cg + ',' + cb + ',0.38)'; c.fillRect(px, mid - e, 1, 2 * e);
+    }
+    // The drawn carrier: the true optical frequency, or (by default) about four times the bandwidth, so that the
+    // frequency sweep of a chirped pulse becomes a large fraction of it and the changing spacing of the cycles is visible.
+    const nuD = slowCarrier ? Math.min(nu0, 4 * s.bw) : nu0;
+    const cycles = (tb - ta) * nuD, show = cycles <= 95;
+    if (show) {
+      c.strokeStyle = '#7FD8FF'; c.lineWidth = 1.6; c.beginPath();
+      for (let k = 0; k <= 1400; k++) { const t = ta + (tb - ta) * k / 1400, [r, i] = lerpC(P, t), w = 2 * Math.PI * nuD * t + s.cep, y = mid - sc * (r * Math.cos(w) - i * Math.sin(w)); k ? c.lineTo(X(t), y) : c.moveTo(X(t), y); }
+      c.stroke();
+    }
+    c.strokeStyle = '#E6EDF5'; c.lineWidth = 2;
+    for (const sgn of [1, -1]) { c.beginPath(); for (let px = L; px <= R; px += 1) { const t = ta + (px - L) / (R - L) * (tb - ta), [r, i] = lerpC(P, t), y = mid - sgn * Math.hypot(r, i) * sc; px === L ? c.moveTo(px, y) : c.lineTo(px, y); } c.stroke(); }
+    c.strokeStyle = 'rgba(230,237,245,0.35)'; c.setLineDash([4, 5]); c.lineWidth = 1.5; c.beginPath(); c.moveTo(X(0), T); c.lineTo(X(0), B); c.stroke(); c.setLineDash([]);
+    axisT(c, L, R, B + 8, ta, tb, W, H, 'rgba(230,237,245,0.8)');
+    const slowNote = slowCarrier && nuD < nu0 ? ' In the field panel the carrier is drawn ' + Math.round(nu0 / nuD) + '\u00d7 slower than the real one (' + Math.round(nu0 * 1e3) + ' THz), so the chirp is visible; the envelope and frequency sweep are exact.' : '';
+    $('carrierNote').textContent = show ? 'Field panel: blue line, the electric field; white line, its envelope; colours, the instantaneous frequency.' + slowNote : 'Field panel: the carrier (' + Math.round(cycles) + ' cycles in view) is too dense to draw at this size; the envelope and its colours remain. Try a smaller GDD or the slowed carrier.';
+  }
+  function drawSpectrogram(P, I, S, s, dt0, ta, tb, fa, fb, nums) {
+    const G = s.gate * dt0, img = sgx.createImageData(SW, SH), re = new Float64Array(N), im = new Float64Array(N), rows = [];
+    let mx = 0;
+    for (let j = 0; j < SW; j++) {
+      const tau = ta + (tb - ta) * (j + 0.5) / SW;
+      for (let n = 0; n < N; n++) { const g = Math.exp(-2 * Math.LN2 * ((P.t[n] - tau) / G) ** 2); re[n] = P.ar[n] * g; im[n] = P.ai[n] * g; }
+      fft(re, im, -1);
+      const col = new Float64Array(SH);
+      for (let k = 0; k < SH; k++) { const f = fb - (fb - fa) * (k + 0.5) / SH, idx = Math.round(f / P.df), q = (idx + N) % N; const v = re[q] * re[q] + im[q] * im[q]; col[k] = v; mx = Math.max(mx, v); }
+      rows.push(col);
+    }
+    for (let j = 0; j < SW; j++) for (let k = 0; k < SH; k++) { const [r, g, b] = cmap(rows[j][k] / mx), o = 4 * (k * SW + j); img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = 255; }
+    sgx.putImageData(img, 0, 0);
+    const c = sx, L = 50, R = 585, T = 10, B = 360, X = (t) => L + (t - ta) / (tb - ta) * (R - L), Y = (f) => T + (fb - f) / (fb - fa) * (B - T);
+    c.clearRect(0, 0, 600, 420); c.imageSmoothingEnabled = true; c.drawImage(SG, L, T, R - L, B - T);
+    c.save(); c.beginPath(); c.rect(L, T, R - L, B - T); c.clip();
+    let m = 0; for (const v of I) m = Math.max(m, v);
+    c.strokeStyle = '#FFFFFF'; c.lineWidth = 2.2; c.beginPath(); let on = false;
+    for (let px = L; px <= R; px += 2) { const t = ta + (px - L) / (R - L) * (tb - ta), [r, i] = lerpC(P, t); if ((r * r + i * i) < 0.01 * m) { on = false; continue; } const y = Y(instF(P, t)); on ? c.lineTo(px, y) : c.moveTo(px, y); on = true; }
+    c.stroke();
+    let ms = 0; for (const v of S) ms = Math.max(ms, v);
+    c.setLineDash([7, 6]); c.beginPath(); on = false;
+    for (let k = 0; k < N; k++) { const f = P.fs[k]; if (f < fa || f > fb || S[k] < 0.01 * ms) { on = false; continue; } const W = 2 * Math.PI * f, tg = s.gd + s.gdd * W + s.tod / 2 * W * W, x = X(tg); on ? c.lineTo(x, Y(f)) : c.moveTo(x, Y(f)); on = true; }
+    c.stroke(); c.setLineDash([]); c.restore();
+    // the numbers that describe the pulse as a whole, in a box on the spectrogram
+    const lines = ['time\u2013bandwidth  ' + (nums.dt * nums.dn).toFixed(3) + '  (limit ' + (nums.dt0 * nums.dn).toFixed(3) + ')', '\u00d7' + (nums.dt / nums.dt0).toFixed(2) + ' transform limit (' + fmtT(nums.dt0) + ')', 'chirp parameter  a = ' + nums.ca.toFixed(2), nums.stateText];
+    c.font = '13px Inter, system-ui, sans-serif'; const bw = Math.max(...lines.map((l) => c.measureText(l).width)) + 20, bh = lines.length * 19 + 12;
+    c.fillStyle = 'rgba(11,18,32,0.72)'; c.beginPath(); c.roundRect(L + 8, T + 8, bw, bh, 8); c.fill();
+    c.textAlign = 'left'; c.textBaseline = 'top';
+    lines.forEach((l, i) => { c.fillStyle = i === 3 ? (nums.chirped ? '#F2B544' : '#7EE0D2') : '#E6EDF5'; c.font = (i === 3 ? '600 ' : '') + '13px Inter, system-ui, sans-serif'; c.fillText(l, L + 18, T + 14 + 19 * i); });
+    axisT(c, L, R, B + 8, ta, tb, 600, 420);
+    freqAxis(c, L, T, B, fa, fb, true);
+  }
+  function freqAxis(c, L, T, B, fa, fb, label) {
+    c.strokeStyle = K.dim; c.lineWidth = 1.5; c.beginPath(); c.moveTo(L, T); c.lineTo(L, B); c.stroke();
+    const span = (fb - fa) * 1e3, step = [0.5, 1, 2, 5, 10, 20, 50, 100].find((v) => span / v <= 7) || 200;
+    c.fillStyle = K.dim; c.font = '13px Inter, system-ui, sans-serif'; c.textAlign = 'right'; c.textBaseline = 'middle';
+    for (let v = Math.ceil(fa * 1e3 / step) * step; v <= fb * 1e3; v += step) { const y = T + (fb - v / 1e3) / (fb - fa) * (B - T); c.beginPath(); c.moveTo(L - 5, y); c.lineTo(L, y); c.stroke(); c.fillText(String(+v.toFixed(1)), L - 7, y); }
+    if (label) { c.save(); c.translate(12, (T + B) / 2); c.rotate(-Math.PI / 2); c.textAlign = 'center'; c.fillText('ν − ν₀ (THz)', 0, 0); c.restore(); }
+  }
+  function drawSpectrum(P, S, fa, fb, nums) {
+    const c = fx, L = 50, R = 585, T = 10, B = 360, Y = (f) => T + (fb - f) / (fb - fa) * (B - T);
+    c.clearRect(0, 0, 600, 420);
+    let ms = 0; for (const v of S) ms = Math.max(ms, v);
+    c.fillStyle = K.field; c.globalAlpha = 0.35; c.beginPath(); c.moveTo(L, Y(fb));
+    for (let k = 0; k < N; k++) { const f = P.fs[k]; if (f < fa || f > fb) continue; c.lineTo(L + S[k] / ms * (R - L) * 0.92, Y(f)); }
+    c.lineTo(L, Y(fa)); c.closePath(); c.fill(); c.globalAlpha = 1;
+    let pa = Infinity, pb = -Infinity; for (let k = 0; k < N; k++) { const f = P.fs[k]; if (f >= fa && f <= fb && S[k] > 0.01 * ms) { pa = Math.min(pa, P.Ps[k]); pb = Math.max(pb, P.Ps[k]); } }
+    if (pb - pa < 1) { const mid = (pa + pb) / 2; pa = mid - 1; pb = mid + 1; }
+    c.strokeStyle = K.phase; c.lineWidth = 2.5; c.beginPath(); let on = false;
+    for (let k = 0; k < N; k++) { const f = P.fs[k]; if (f < fa || f > fb || S[k] < 0.01 * ms) { on = false; continue; } const x = L + 8 + (P.Ps[k] - pa) / (pb - pa) * (R - L - 16), y = Y(f); on ? c.lineTo(x, y) : c.moveTo(x, y); on = true; }
+    c.stroke();
+    const [ha, hb] = halfMax(P.fs, S), xh = L + 0.5 * (R - L) * 0.92, ya = Y(ha), yb = Y(hb);
+    c.strokeStyle = K.ink; c.fillStyle = K.ink; c.lineWidth = 2; c.beginPath(); c.moveTo(xh, ya); c.lineTo(xh, yb); c.stroke();
+    for (const [y, d] of [[ya, -1], [yb, 1]]) { c.beginPath(); c.moveTo(xh, y); c.lineTo(xh - 5, y + 9 * d); c.lineTo(xh + 5, y + 9 * d); c.fill(); }
+    c.font = '600 14px Inter, system-ui, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle';
+    c.fillText('Δν = ' + (nums.dn * 1e3).toPrecision(3) + ' THz', xh + 10, (ya + yb) / 2);
+    freqAxis(c, L, T, B, fa, fb, true);
+    c.fillStyle = K.dim; c.font = '13px Inter, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'top';
+    c.fillText('intensity · phase', (L + R) / 2, B + 12);
+    c.fillStyle = K.phase; c.fillText('phase span ' + (pb - pa).toFixed(1) + ' rad', (L + R) / 2, B + 30);
+  }
+
+  let pending = false;
+  function schedule() { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; update(); }); }
+  document.querySelectorAll('[data-car]').forEach((b) => b.addEventListener('click', () => { slowCarrier = b.dataset.car === 'slow'; document.querySelectorAll('[data-car]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); schedule(); }));
+  document.querySelectorAll('[data-sh]').forEach((b) => b.addEventListener('click', () => { shape = b.dataset.sh; schedule(); }));
+  ['bw', 'lam', 'gdd', 'tod', 'gd', 'cep', 'gate'].forEach((k) => $(k).addEventListener('input', schedule));
+  const inv = (v, max) => Math.sign(v) * Math.sqrt(Math.abs(v) / max);
+  const presets = {
+    tl: { sh: 'gauss', bw: 1, lam: 800, gdd: 0, tod: 0, cep: 0 },
+    up: { sh: 'gauss', bw: 1, lam: 800, gdd: 2000, tod: 0, cep: 0 },
+    down: { sh: 'gauss', bw: 1, lam: 800, gdd: -2000, tod: 0, cep: 0 },
+    tod: { sh: 'gauss', bw: 1.3, lam: 800, gdd: 0, tod: 60000, cep: 0 },
+    few: { sh: 'gauss', bw: 2.1, lam: 800, gdd: 0, tod: 0, cep: 1.571 },
+    delay: { sh: 'gauss', bw: 1, lam: 800, gdd: 0, tod: 0, cep: 0, gd: 4 },
+  };
+  document.querySelectorAll('[data-pr]').forEach((b) => b.addEventListener('click', () => {
+    const p = presets[b.dataset.pr]; shape = p.sh;
+    $('bw').value = p.bw; $('lam').value = p.lam; $('gdd').value = inv(p.gdd, 20000); $('tod').value = inv(p.tod, 400000); $('cep').value = p.cep; $('gd').value = p.gd || 0;
+    schedule();
+  }));
+  update();
+})();
+</script>
+</body>
+</html>
