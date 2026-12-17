@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use these apps, please cite them as below."
+title: "Optics and Lasers: interactive apps"
+doi: "10.5281/zenodo.25330748"
+authors:
+  - family-names: "Figueira"
+    given-names: "Gonçalo"
+    orcid: "https://orcid.org/0000-0001-9316-6824"
+    affiliation: "Instituto Superior Técnico, Universidade de Lisboa"
+type: software
+abstract: "Interactive browser apps for teaching optics and lasers (dispersion, ultrashort pulses, spectral phase, laser gain, oscillators and resonators), made for the course Optics and Lasers, MSc in Engineering Physics, Técnico Lisboa. Developed with Claude (Anthropic); content and physics checked by the author."
+license: MIT
+repository-code: "https://github.com/goncalofigueira/optics-lasers-apps"
+url: "https://goncalofigueira.github.io/optics-lasers-apps/"
+version: "v1.0.0"
+date-released: "2026-12-17"
+keywords:
+  - optics
+  - lasers
+  - dispersion
+  - ultrashort pulses
+  - physics education
