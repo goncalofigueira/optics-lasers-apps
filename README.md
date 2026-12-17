@@ -2,7 +2,7 @@
 
 [![DOI](https://zenodo.org/badge/github/1499662976.svg)](https://doi.org/10.5281/zenodo.25330748)
 
-Small browser simulations for teaching optics and lasers, made by **Gonçalo Figueira** for the course *Optics and Lasers* (MSc in Engineering Physics, Técnico Lisboa). Each app is a single self-contained HTML file: no installation, no build step, no server. They run on laptops and phones. Notation and sign conventions follow Saleh & Teich, *Fundamentals of Photonics* (fields written as e^{+iωt}, propagation factor e^{−iβz}).
+Small browser simulations for teaching optics and lasers, made by **Gonçalo Figueira** for the course *Optics and Lasers* (MSc in Engineering Physics, Técnico Lisboa). Each app is a single self-contained HTML file: no installation, no build step, no server. They run on laptops and phones. Notation and sign conventions follow Saleh & Teich, *Fundamentals of Photonics* (fields written as e^{+iωt}, propagation factor e^{−iβz}). Developed with Claude (Anthropic); content and physics checked by the author.
 
 **Live site:** https://goncalofigueira.github.io/optics-lasers-apps/
 
@@ -31,4 +31,5 @@ Small browser simulations for teaching optics and lasers, made by **Gonçalo Fig
 - Code: [MIT](LICENSE).
 - Texts and worksheets inside the apps: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-Please credit *Gonçalo Figueira, Optics and Lasers, Técnico Lisboa* and link to this repository if you reuse or adapt the material.
+## How to cite
+Figueira, G. (2026). *Optics and Lasers: interactive apps*. Zenodo. https://doi.org/10.5281/zenodo.25330748
